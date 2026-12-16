@@ -295,7 +295,10 @@ export default function Office3D({
           new Promise<Loaded | null>((res) => {
             loader.load(url, (g) => res(g as unknown as Loaded), undefined, () => res(null));
           });
-        const [manGltf, womanGltf] = await Promise.all([loadModel(MODEL_MAN), loadModel(MODEL_WOMAN)]);
+        const [manGltf, womanGltf] = await Promise.all([
+          loadModel(MODEL_MAN),
+          SHOW_WOMEN ? loadModel(MODEL_WOMAN) : Promise.resolve(null),
+        ]);
         if (stop) {
           renderer.dispose();
           return;
@@ -605,4 +608,4 @@ export default function Office3D({
       {err && <p style={{ margin: 0, padding: '0 10px 8px', fontSize: 11, color: '#e57373' }}>{err}</p>}
     </div>
   );
-        }
+}
