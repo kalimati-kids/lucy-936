@@ -148,7 +148,7 @@ export default function Office3D({
     const calc = () => {
       const cw = el.clientWidth || 360;
       const ch = el.clientHeight || 400;
-      const byW = (cw - 18) / (plateW * 1.5);
+      const byW = (cw - 14) / (plateW * 1.32);
       const byH = (ch - 18) / (plateH + floorGap * 2 + 40);
       setFit(Math.max(0.28, Math.min(1, Math.min(byW, byH))));
     };
@@ -266,7 +266,7 @@ export default function Office3D({
   const showNames = zoom > fit * 1.3;
 
   return (
-    <div className="of3-wrap">
+    <div className={`of3-wrap${narrow ? ' of3-lite' : ''}`}>
       <style>{`
         @keyframes of3bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.4px) } }
         @keyframes of3in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
@@ -276,6 +276,8 @@ export default function Office3D({
           .of3-person, .of3-walker { animation: none !important; }
         }
         .of3-person { animation: of3bob 2.6s ease-in-out infinite; }
+        .of3-lite .of3-person { animation: none; }
+        .of3-lite .of3-walker { animation-duration: 9s; }
         .of3-wrap { position: relative; border-radius: 16px; overflow: hidden;
           background: radial-gradient(circle at 50% 22%, rgba(122, 58, 26, 0.55) 0%, rgba(42, 22, 20, 0.94) 46%, rgba(14, 9, 10, 1) 100%);
           border: 1px solid rgba(220, 174, 149, 0.22); }
