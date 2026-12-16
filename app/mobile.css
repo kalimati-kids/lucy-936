@@ -75,3 +75,25 @@
   .rail .entry-sub { display: none; }
   .rail .entry-num { font-size: 13px; line-height: 1.2; }
 }
+
+/* ============================================================
+   الكوسموس على الموبايل: مساحة محجوزة تحت الرسم لصندوق الشرح،
+   فالرسم ميتقطعش وأسماء المشاريع متتغطاش.
+   ============================================================ */
+@media (max-width: 760px) {
+  .stage { padding-bottom: 84px; }
+  .stage .cosmos3d { height: 100%; }
+  .stage .cosmos-hint {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    max-height: 72px;
+    overflow: hidden;
+    font-size: 9.5px;
+    line-height: 1.5;
+    padding: 5px 8px;
+    border-radius: 9px;
+  }
+  .stage .cosmos3d-controls { bottom: 92px; }
+  .stage .cosmos3d-fps { bottom: 134px; }
+}
