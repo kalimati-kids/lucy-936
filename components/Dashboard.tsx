@@ -31,7 +31,7 @@ import Start from './Start';
 import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
 import { colorForProject, daysSince, ageLabel } from '@/lib/colors';
-import { BOARD_TZ, CREDIT, creditLine } from '@/lib/board-config';
+import { BOARD_NAME, BOARD_TZ, CREDIT, creditLine } from '@/lib/board-config';
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 const shortDate = (iso?: string) => {
@@ -208,7 +208,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   }, [noticeOpen]);
 
   const [savedAt, setSavedAt] = useState('');
-  const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start'>('cosmos');
+  const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start'>('projects');
   // a view can be opened directly, so a link can land on مصاريف or any planet
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('view');
@@ -1190,6 +1190,17 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
 
   return (
     <>
+      <div
+        style={{
+          textAlign: 'center',
+          padding: '18px 16px 6px',
+          fontSize: 'clamp(20px, 4vw, 30px)',
+          fontWeight: 700,
+          letterSpacing: '0.2px',
+        }}
+      >
+        أهلاً بكم في شركة أحمد
+      </div>
       <WelcomeVoice />
       <RootBand goals={rootGoals} />
 
@@ -1200,7 +1211,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
           <div className="brand">
             <img className="brand-mark" src="/brand/trident.png" alt="Lucy 936" width={26} height={51} />
             <div className="lockup">
-              <div className="lockup-name">Lucy 936</div>
+              <div className="lockup-name">{BOARD_NAME}</div>
               <div className="lockup-line">Instinct Dashboard</div>
               <div className="lockup-line">بتاعت {owner}</div>
               <div className="lockup-line">By {CREDIT.author}</div>
@@ -2099,4 +2110,3 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
     </>
   );
 }
-
