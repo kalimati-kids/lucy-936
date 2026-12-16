@@ -125,7 +125,7 @@ export default function SetupWizard({ recoveryConfigured = true }: { recoveryCon
         <div className="lockup login-lockup">
           <img className="brand-mark login-mark" src="/brand/trident.png" alt="" width={26} height={51} />
           <div className="login-lockup-text">
-            <div className="lockup-name">Lucy 936</div>
+            <div className="lockup-name">{BOARD_NAME}</div>
             <div className="lockup-line">الإعداد الأول</div>
             <div className="lockup-line">
               {step === 1 ? 'الخطوة 1 من 2 — الاسم' : step === 2 ? 'الخطوة 2 من 2 — كلمة السر' : 'خلصنا'}
