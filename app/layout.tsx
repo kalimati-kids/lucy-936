@@ -1,4 +1,5 @@
 import './globals.css';
+import './mobile.css';
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic } from 'next/font/google';
 import EdgeFade from '../components/EdgeFade';
