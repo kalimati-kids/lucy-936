@@ -16,13 +16,15 @@
     "mongodb": "^7.10.0",
     "next": "^16.5.1",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "three": "^0.169.0"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@types/three": "^0.169.0"
   },
   "description": "لوسي 936 — لوحة شغل شخصية بتربطها بإنستنكت بتاعتك. Lucy 936 — a personal board that plugs into your Instinct.",
   "repository": {
