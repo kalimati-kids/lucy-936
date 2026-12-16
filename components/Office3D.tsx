@@ -139,7 +139,7 @@ export default function Office3D({
         host.appendChild(renderer.domElement);
 
         const scene = new THREE.Scene();
-        scene.fog = new THREE.Fog(0x140c10, 26, 52);
+        if (!narrow) scene.fog = new THREE.Fog(0x140c10, 26, 52);
 
         const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.1, 200);
         camera.position.set(0, 13, 20);
@@ -157,9 +157,11 @@ export default function Office3D({
         const key = new THREE.DirectionalLight(0xffd9b0, 1.5);
         key.position.set(8, 18, 10);
         scene.add(key);
-        const rim = new THREE.DirectionalLight(0x6fd6c4, 0.7);
-        rim.position.set(-10, 8, -8);
-        scene.add(rim);
+        if (!narrow) {
+          const rim = new THREE.DirectionalLight(0x6fd6c4, 0.7);
+          rim.position.set(-10, 8, -8);
+          scene.add(rim);
+        }
 
         // الأدوار
         const slabGeo = new THREE.BoxGeometry(9.6, 0.28, 7.2);
@@ -271,7 +273,7 @@ export default function Office3D({
         const walkClip = clips.find((c) => /walk/i.test(c.name)) || clips[1] || idleClip;
 
         const mixers: import('three').AnimationMixer[] = [];
-        const maxAnimated = narrow ? 6 : 14;
+        const maxAnimated = narrow ? 4 : 12;
         let animated = 0;
 
         floors.forEach((floorRooms, fi) => {
@@ -279,7 +281,13 @@ export default function Office3D({
             const [x, z] = SPOTS[ri] || [0, 0];
             const y = floorY[fi] + 0.16;
             const person = cloneSkinned(base);
-            person.scale.setScalar(0.62);
+            // بنحسب طول الموديل الحقيقي ونظبطه لطول بشري مناسب في المشهد
+            const bb = new THREE.Box3().setFromObject(person);
+            const h = Math.max(0.01, bb.max.y - bb.min.y);
+            const targetH = 1.15 + ((fi * 6 + ri) % 3) * 0.06;
+            person.scale.setScalar(targetH / h);
+            const bb2 = new THREE.Box3().setFromObject(person);
+            person.position.y = y - bb2.min.y;
             person.position.set(x - 0.2, y, z + 0.35);
             person.rotation.y = Math.PI;
             const tint = new THREE.Color(TINTS[(fi * 6 + ri) % TINTS.length]);
