@@ -165,13 +165,15 @@ export default function Office3D({
 
         // الأدوار
         const slabGeo = new THREE.BoxGeometry(9.6, 0.28, 7.2);
-        const slabMat = new THREE.MeshPhysicalMaterial({
+        // مادة بسيطة بدل MeshPhysicalMaterial: الـtransmission بيفتح pass إضافي
+        // في الرسم وياكل إطارات على الموبايل من غير فرق واضح في الشكل.
+        const slabMat = new THREE.MeshStandardMaterial({
           color: 0x2f8c84,
           transparent: true,
-          opacity: 0.42,
-          roughness: 0.25,
-          metalness: 0.1,
-          transmission: 0.25,
+          opacity: 0.45,
+          roughness: 0.35,
+          metalness: 0.05,
+          depthWrite: false,
         });
         const floorY = [0.6, 5.2, 9.8];
         floorY.forEach((y) => {
