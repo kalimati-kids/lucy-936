@@ -202,7 +202,7 @@ export default function Office3D({
             ctx.fillStyle = 'rgba(16,10,14,0.82)';
             ctx.fillRect(0, 8, 256, 48);
             ctx.fillStyle = '#fff6ee';
-            ctx.font = '600 30px system-ui, sans-serif';
+            ctx.font = '600 26px system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(text, 128, 34);
@@ -211,7 +211,7 @@ export default function Office3D({
           tex.needsUpdate = true;
           const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
           const sp = new THREE.Sprite(mat);
-          sp.scale.set(1.5, 0.38, 1);
+          sp.scale.set(1.05, 0.26, 1);
           return sp;
         };
 
@@ -246,7 +246,7 @@ export default function Office3D({
 
             const label = makeLabel(room.staff);
             label.position.set(x, y + 1.85, z);
-            label.visible = false;
+            label.visible = true;
             scene.add(label);
             nameSprites.push(label);
 
@@ -320,6 +320,28 @@ export default function Office3D({
         };
         renderer.domElement.addEventListener('pointerup', onClick);
 
+        // الكاميرا على مقاس الكانفس الحقيقي: بنحسب مسافة تخلي الشركة كلها جوه الإطار
+        const fitCamera = () => {
+          const box = new THREE.Box3().setFromObject(scene);
+          if (box.isEmpty()) return;
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+          const maxSize = Math.max(size.x, size.y, size.z);
+          const fovRad = (camera.fov * Math.PI) / 180;
+          const distV = maxSize / (2 * Math.tan(fovRad / 2));
+          const distH = distV / Math.max(0.35, camera.aspect);
+          const dist = 1.18 * Math.max(distV, distH);
+          controls.target.copy(center);
+          camera.position.copy(center).add(new THREE.Vector3(0.35, 0.62, 1).normalize().multiplyScalar(dist));
+          camera.near = Math.max(0.1, dist / 100);
+          camera.far = dist * 6;
+          camera.updateProjectionMatrix();
+          controls.minDistance = dist * 0.55;
+          controls.maxDistance = dist * 1.7;
+          controls.update();
+        };
+        fitCamera();
+
         let raf = 0;
         const clock = new THREE.Clock();
         let frames = 0;
@@ -330,9 +352,9 @@ export default function Office3D({
           const dt = clock.getDelta();
           mixers.forEach((m) => m.update(dt));
           controls.update();
-          const near = camera.position.distanceTo(controls.target) < 22;
+          // الأسماء ظاهرة دايمًا وبخط صغير — مش بتغطي المكتب
           nameSprites.forEach((s) => {
-            s.visible = near;
+            s.visible = true;
           });
           renderer.render(scene, camera);
           frames += 1;
@@ -350,7 +372,9 @@ export default function Office3D({
           camera.aspect = host.clientWidth / host.clientHeight;
           camera.updateProjectionMatrix();
           renderer.setSize(host.clientWidth, host.clientHeight);
+          fitCamera();
         };
+        window.addEventListener('orientationchange', onResize);
         window.addEventListener('resize', onResize);
 
         cleanup = () => {
