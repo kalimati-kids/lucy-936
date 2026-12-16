@@ -257,7 +257,10 @@ export default function Office3D({
 
         // المجسمات البشرية
         const loader = new GLTFLoader();
-        const gltf = await new Promise<import('three').GLTF>((res, rej) => loader.load(MODEL_URL, res, undefined, rej));
+        type Loaded = { scene: import('three').Group; animations: import('three').AnimationClip[] };
+        const gltf = await new Promise<Loaded>((res, rej) => {
+          loader.load(MODEL_URL, (g) => res(g as unknown as Loaded), undefined, rej);
+        });
         if (stop) {
           renderer.dispose();
           return;
