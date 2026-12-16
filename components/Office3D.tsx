@@ -14,8 +14,18 @@ import { BOARD_NAME } from '@/lib/board-config';
  * وبنقلل دقة الرسم. الشاشة قراءة بس: مفيش أي كتابة من هنا.
  */
 
-// الموديل بيتحمّل من نفس الدومين عبر وسيط /api/model (مفيش CORS)
-const MODEL_URL = '/api/model';
+const MODEL_MAN = '/api/model?m=cesium';
+const MODEL_WOMAN = '/api/model?m=michelle';
+
+// مظهر كل شخص: لون البشرة والهدوم مع بعض في لون واحد بيضرب في تكستشر الموديل.
+// الألوان دي بتدّي بشرة فاتحة/سمرة وقمصان بألوان مختلفة على نفس المجسم.
+const LOOKS = [
+  '#f3d7bd', '#e8bd93', '#cf9464', '#a86b3f', '#7a4a2a',
+  '#3f6fd1', '#c9483f', '#2f9e6f', '#8b5fbf', '#e0a92b',
+  '#4fa3c7', '#d76fa0',
+];
+
+const FEMALE = ['هالة', 'نور', 'سارة', 'منى', 'ياسمين', 'شيماء', 'أمينة', 'سلمى'];
 
 type F = { v: string };
 type Task = { id: string; title: F; status: F };
@@ -40,6 +50,7 @@ const STAFF_NAMES = [
 ];
 
 const TINTS = ['#63d6a4', '#7aa7ff', '#e6b64c', '#c98fb0', '#8fd0e6', '#c9a227', '#b0b7c9'];
+void TINTS;
 
 const FLOOR_CAP = 6;
 const SPOTS: Array<[number, number]> = [
@@ -131,7 +142,7 @@ export default function Office3D({
 
         const narrow = host.clientWidth < 620;
         const renderer = new THREE.WebGLRenderer({ antialias: !narrow, alpha: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1 : 1.6));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 2));
         renderer.setSize(host.clientWidth, host.clientHeight);
         renderer.domElement.style.width = '100%';
         renderer.domElement.style.height = '100%';
@@ -139,7 +150,7 @@ export default function Office3D({
         host.appendChild(renderer.domElement);
 
         const scene = new THREE.Scene();
-        if (!narrow) scene.fog = new THREE.Fog(0x140c10, 26, 52);
+        scene.fog = new THREE.Fog(0x140c10, 26, 52);
 
         const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.1, 200);
         camera.position.set(0, 13, 20);
@@ -157,23 +168,19 @@ export default function Office3D({
         const key = new THREE.DirectionalLight(0xffd9b0, 1.5);
         key.position.set(8, 18, 10);
         scene.add(key);
-        if (!narrow) {
-          const rim = new THREE.DirectionalLight(0x6fd6c4, 0.7);
-          rim.position.set(-10, 8, -8);
-          scene.add(rim);
-        }
+        const rim = new THREE.DirectionalLight(0x6fd6c4, 0.7);
+        rim.position.set(-10, 8, -8);
+        scene.add(rim);
 
         // الأدوار
         const slabGeo = new THREE.BoxGeometry(9.6, 0.28, 7.2);
-        // مادة بسيطة بدل MeshPhysicalMaterial: الـtransmission بيفتح pass إضافي
-        // في الرسم وياكل إطارات على الموبايل من غير فرق واضح في الشكل.
-        const slabMat = new THREE.MeshStandardMaterial({
+        const slabMat = new THREE.MeshPhysicalMaterial({
           color: 0x2f8c84,
           transparent: true,
-          opacity: 0.45,
-          roughness: 0.35,
-          metalness: 0.05,
-          depthWrite: false,
+          opacity: 0.42,
+          roughness: 0.25,
+          metalness: 0.1,
+          transmission: 0.25,
         });
         const floorY = [0.6, 5.2, 9.8];
         floorY.forEach((y) => {
@@ -259,49 +266,60 @@ export default function Office3D({
           });
         });
 
-        // المجسمات البشرية
+        // المجسمات البشرية: رجل (CesiumMan) وست (Michelle)
         const loader = new GLTFLoader();
         type Loaded = { scene: import('three').Group; animations: import('three').AnimationClip[] };
-        const gltf = await new Promise<Loaded>((res, rej) => {
-          loader.load(MODEL_URL, (g) => res(g as unknown as Loaded), undefined, rej);
-        });
+        const loadModel = (url: string) =>
+          new Promise<Loaded | null>((res) => {
+            loader.load(url, (g) => res(g as unknown as Loaded), undefined, () => res(null));
+          });
+        const [manGltf, womanGltf] = await Promise.all([loadModel(MODEL_MAN), loadModel(MODEL_WOMAN)]);
         if (stop) {
           renderer.dispose();
           return;
         }
-        const base = gltf.scene;
-        const clips = gltf.animations || [];
+        if (!manGltf) throw new Error('no model');
+        const base = manGltf.scene;
+        const womanBase = womanGltf ? womanGltf.scene : null;
+        const clips = manGltf.animations || [];
         const idleClip = clips.find((c) => /idle/i.test(c.name)) || clips[0];
         const walkClip = clips.find((c) => /walk/i.test(c.name)) || clips[1] || idleClip;
+        const womanClips = (womanGltf?.animations || []).filter((c) => !/tpose/i.test(c.name));
+        const womanClip = womanClips[0];
+
+        // مقاس موحّد: بنكبّر/بنصغّر المجسم لطوله الحقيقي في المشهد ورجليه على الأرض
+        const fit = (root: import('three').Group, targetH: number) => {
+          root.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(root);
+          const h = box.getSize(new THREE.Vector3()).y || 1;
+          root.scale.multiplyScalar(targetH / h);
+          root.updateMatrixWorld(true);
+          const box2 = new THREE.Box3().setFromObject(root);
+          root.position.y -= box2.min.y;
+        };
 
         const mixers: import('three').AnimationMixer[] = [];
-        const maxAnimated = narrow ? 4 : 12;
+        const maxAnimated = narrow ? 12 : 18;
         let animated = 0;
 
         floors.forEach((floorRooms, fi) => {
           floorRooms.forEach((room, ri) => {
             const [x, z] = SPOTS[ri] || [0, 0];
             const y = floorY[fi] + 0.16;
-            const person = cloneSkinned(base);
-            // بنحسب طول الموديل الحقيقي (بعد تحديث المصفوفات) ونظبطه لطول بشري
-            person.scale.setScalar(1);
-            person.updateMatrixWorld(true);
-            const bb = new THREE.Box3().setFromObject(person);
-            const h = Math.max(0.001, bb.max.y - bb.min.y);
-            const targetH = 1.05 + ((fi * 6 + ri) % 3) * 0.07;
-            const k = Math.min(6, Math.max(0.02, targetH / h));
-            person.scale.setScalar(k);
-            person.updateMatrixWorld(true);
-            const bb2 = new THREE.Box3().setFromObject(person);
-            person.position.y = y - bb2.min.y;
-            person.position.set(x - 0.2, y, z + 0.35);
-            person.rotation.y = Math.PI;
-            const tint = new THREE.Color(TINTS[(fi * 6 + ri) % TINTS.length]);
+            const isWoman = womanBase !== null && FEMALE.includes(room.staff);
+            const person = cloneSkinned((isWoman ? womanBase : base) as import('three').Group);
+            fit(person, isWoman ? 1.02 : 1.08);
+            person.position.x = x - 0.2;
+            person.position.z = z + 0.35;
+            person.position.y += y;
+            person.rotation.y = Math.PI + ((fi * 6 + ri) % 5) * 0.18;
+            const look = new THREE.Color(LOOKS[(fi * 6 + ri) % LOOKS.length]);
             person.traverse((o) => {
               const mesh = o as import('three').Mesh;
               if (mesh.isMesh && mesh.material) {
                 const m = (mesh.material as import('three').MeshStandardMaterial).clone();
-                m.color = m.color.clone().lerp(tint, 0.45);
+                m.color = m.color.clone().multiply(look);
+                m.roughness = 0.75;
                 mesh.material = m;
               }
             });
@@ -309,10 +327,11 @@ export default function Office3D({
 
             if (animated < maxAnimated) {
               const mixer = new THREE.AnimationMixer(person);
-              const clip = animated % 4 === 3 ? walkClip : idleClip;
+              const clip = isWoman && womanClip ? womanClip : animated % 4 === 3 ? walkClip : idleClip;
               const action = mixer.clipAction(clip);
               action.play();
-              mixer.timeScale = 0.85 + (animated % 5) * 0.06;
+              // الست بترقص سامبا في الموديل، فبنهدّيها لحركة خفيفة تناسب المكتب
+              mixer.timeScale = isWoman ? 0.16 : 0.85 + (animated % 5) * 0.06;
               mixers.push(mixer);
               animated += 1;
             }
