@@ -317,14 +317,16 @@ export default function Office3D({
         };
 
         const mixers: import('three').AnimationMixer[] = [];
-        const maxAnimated = narrow ? 12 : 18;
+        let women = 0;
+        const maxAnimated = narrow ? 6 : 12;
         let animated = 0;
 
         floors.forEach((floorRooms, fi) => {
           floorRooms.forEach((room, ri) => {
             const [x, z] = SPOTS[ri] || [0, 0];
             const y = floorY[fi] + 0.16;
-            const isWoman = womanBase !== null && FEMALE.includes(room.staff);
+            const isWoman = womanBase !== null && women < 2 && FEMALE.includes(room.staff);
+            if (isWoman) women += 1;
             const person: import('three').Object3D = cloneSkinned((isWoman ? womanBase : base) as import('three').Object3D);
             fit(person, isWoman ? 1.02 : 1.08);
             person.position.x = x - 0.2;
