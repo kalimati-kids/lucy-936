@@ -131,7 +131,7 @@ export default function Office3D({
 
         const narrow = host.clientWidth < 620;
         const renderer = new THREE.WebGLRenderer({ antialias: !narrow, alpha: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1 : 1.6));
         renderer.setSize(host.clientWidth, host.clientHeight);
         renderer.domElement.style.width = '100%';
         renderer.domElement.style.height = '100%';
@@ -271,7 +271,7 @@ export default function Office3D({
         const walkClip = clips.find((c) => /walk/i.test(c.name)) || clips[1] || idleClip;
 
         const mixers: import('three').AnimationMixer[] = [];
-        const maxAnimated = narrow ? 12 : 18;
+        const maxAnimated = narrow ? 6 : 14;
         let animated = 0;
 
         floors.forEach((floorRooms, fi) => {
