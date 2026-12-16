@@ -476,7 +476,8 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
 
   useEffect(() => {
     try {
-      setCosmosMode(window.localStorage.getItem('lb_projects_view') === 'cosmos');
+      const narrow = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
+      setCosmosMode(!narrow && window.localStorage.getItem('lb_projects_view') === 'cosmos');
     } catch {
       /* no storage: stay on the list */
     }
@@ -484,6 +485,9 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
 
   useEffect(() => {
     try {
+      // على الموبايل بنعرض القائمة دايمًا، ومبنكتبش الاختيار ده في التخزين
+      // عشان ما يغيّرش اختيار الشاشة الكبيرة.
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches) return;
       window.localStorage.setItem('lb_projects_view', cosmosMode ? 'cosmos' : 'list');
     } catch {
       /* ignore */
