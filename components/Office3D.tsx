@@ -281,11 +281,15 @@ export default function Office3D({
             const [x, z] = SPOTS[ri] || [0, 0];
             const y = floorY[fi] + 0.16;
             const person = cloneSkinned(base);
-            // بنحسب طول الموديل الحقيقي ونظبطه لطول بشري مناسب في المشهد
+            // بنحسب طول الموديل الحقيقي (بعد تحديث المصفوفات) ونظبطه لطول بشري
+            person.scale.setScalar(1);
+            person.updateMatrixWorld(true);
             const bb = new THREE.Box3().setFromObject(person);
-            const h = Math.max(0.01, bb.max.y - bb.min.y);
-            const targetH = 1.15 + ((fi * 6 + ri) % 3) * 0.06;
-            person.scale.setScalar(targetH / h);
+            const h = Math.max(0.001, bb.max.y - bb.min.y);
+            const targetH = 1.05 + ((fi * 6 + ri) % 3) * 0.07;
+            const k = Math.min(6, Math.max(0.02, targetH / h));
+            person.scale.setScalar(k);
+            person.updateMatrixWorld(true);
             const bb2 = new THREE.Box3().setFromObject(person);
             person.position.y = y - bb2.min.y;
             person.position.set(x - 0.2, y, z + 0.35);
