@@ -52,6 +52,24 @@ const STAFF_NAMES = [
 const TINTS = ['#63d6a4', '#7aa7ff', '#e6b64c', '#c98fb0', '#8fd0e6', '#c9a227', '#b0b7c9'];
 void TINTS;
 
+const WHISPER_LINE = 'Welcome Ahmed, welcome to Ahmed Media Company';
+
+// همس المكتب: نفس جملة الترحيب بنفس النطق، بس بصوت واطي جوه المكتب
+const whisper = () => {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(WHISPER_LINE);
+    u.lang = 'en-US';
+    u.rate = 0.88;
+    u.pitch = 0.95;
+    u.volume = 0.35;
+    window.speechSynthesis.speak(u);
+  } catch {
+    /* المتصفح رفض تشغيل الصوت */
+  }
+};
+
 const FLOOR_CAP = 6;
 const SPOTS: Array<[number, number]> = [
   [-2.6, -1.6], [0, -1.6], [2.6, -1.6],
@@ -469,6 +487,27 @@ export default function Office3D({
         }}
       >
         {showFps ? `${fps} إطار/ث` : 'FPS'}
+      </button>
+
+      <button
+        type="button"
+        onClick={whisper}
+        aria-label="همس المكتب"
+        style={{
+          position: 'absolute',
+          top: 8,
+          insetInlineEnd: 8,
+          font: 'inherit',
+          fontSize: 11,
+          padding: '4px 9px',
+          borderRadius: 9,
+          color: '#fff6ee',
+          background: 'rgba(122,58,26,0.72)',
+          border: '1px solid rgba(255,226,200,0.3)',
+          cursor: 'pointer',
+        }}
+      >
+        همس المكتب
       </button>
 
       {welcome && (
