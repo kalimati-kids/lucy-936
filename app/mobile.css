@@ -1,0 +1,49 @@
+/* ============================================================
+   موبايل (≤760px): شريط الأقسام كروت مضغوطة في شبكة بتدخل في
+   عرض الشاشة — مفيش سكرول أفقي ومفيش أعمدة طويلة فاضية.
+   ============================================================ */
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden; max-width: 100%; }
+  .shell { width: 100%; max-width: 100vw; overflow-x: hidden; }
+  .rail {
+    position: static;
+    inset: auto;
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    padding: 5px;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  .railcard {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 3px 6px;
+    border-radius: 10px;
+    gap: 0;
+  }
+  .railcard .rc-top { gap: 3px; width: 100%; min-width: 0; }
+  .railcard .rc-glyph { font-size: 10px; }
+  .railcard .rc-name {
+    font-size: 9.5px;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .railcard .rc-stat,
+  .railcard .rc-note { display: none; }
+  .railcard .rc-num { font-size: 12px; line-height: 1.3; }
+  .rail-foot { display: none; }
+}
