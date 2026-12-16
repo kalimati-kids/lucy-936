@@ -279,7 +279,7 @@ export default function Office3D({
             const [x, z] = SPOTS[ri] || [0, 0];
             const y = floorY[fi] + 0.16;
             const person = cloneSkinned(base);
-            person.scale.setScalar(0.019);
+            person.scale.setScalar(0.62);
             person.position.set(x - 0.2, y, z + 0.35);
             person.rotation.y = Math.PI;
             const tint = new THREE.Color(TINTS[(fi * 6 + ri) % TINTS.length]);
