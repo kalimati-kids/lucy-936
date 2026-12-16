@@ -306,7 +306,7 @@ export default function Office3D({
         const womanClip = womanClips[0];
 
         // مقاس موحّد: بنكبّر/بنصغّر المجسم لطوله الحقيقي في المشهد ورجليه على الأرض
-        const fit = (root: import('three').Group, targetH: number) => {
+        const fit = (root: import('three').Object3D, targetH: number) => {
           root.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(root);
           const h = box.getSize(new THREE.Vector3()).y || 1;
@@ -325,7 +325,7 @@ export default function Office3D({
             const [x, z] = SPOTS[ri] || [0, 0];
             const y = floorY[fi] + 0.16;
             const isWoman = womanBase !== null && FEMALE.includes(room.staff);
-            const person = cloneSkinned((isWoman ? womanBase : base) as import('three').Group);
+            const person: import('three').Object3D = cloneSkinned((isWoman ? womanBase : base) as import('three').Object3D);
             fit(person, isWoman ? 1.02 : 1.08);
             person.position.x = x - 0.2;
             person.position.z = z + 0.35;
