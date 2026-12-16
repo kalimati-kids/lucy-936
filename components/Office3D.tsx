@@ -27,6 +27,10 @@ const LOOKS = [
 
 const FEMALE = ['هالة', 'نور', 'سارة', 'منى', 'ياسمين', 'شيماء', 'أمينة', 'سلمى'];
 
+// Michelle (3.2MB، بوليجون عالي) نزّل الأداء من 25 لـ9 إطار/ث على الرسم البرمجي،
+// فمقفولة دلوقتي. التنويع حاليًا من ألوان البشرة والهدوم على CesiumMan.
+const SHOW_WOMEN = false;
+
 type F = { v: string };
 type Task = { id: string; title: F; status: F };
 type Step = { id: string; name: F; status: F; tasks: Task[] };
@@ -325,7 +329,7 @@ export default function Office3D({
           floorRooms.forEach((room, ri) => {
             const [x, z] = SPOTS[ri] || [0, 0];
             const y = floorY[fi] + 0.16;
-            const isWoman = womanBase !== null && women < 2 && FEMALE.includes(room.staff);
+            const isWoman = SHOW_WOMEN && womanBase !== null && women < 2 && FEMALE.includes(room.staff);
             if (isWoman) women += 1;
             const person: import('three').Object3D = cloneSkinned((isWoman ? womanBase : base) as import('three').Object3D);
             fit(person, isWoman ? 1.02 : 1.08);
@@ -601,4 +605,4 @@ export default function Office3D({
       {err && <p style={{ margin: 0, padding: '0 10px 8px', fontSize: 11, color: '#e57373' }}>{err}</p>}
     </div>
   );
-}
+        }
