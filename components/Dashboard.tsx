@@ -675,7 +675,9 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
     goalsDue: goals.filter((g) => goalViews[g.id]?.due).length,
   };
   // the panel carries its own cosmos in cosmos mode, so the background one pauses then
-  const showBgCosmos = !(view === 'projects' && cosmosMode);
+  // الكوسموس الخلفي بيقف لما المكتب 3D يفتح: كان بيشتغل تحت البانل وياكل
+  // نص الإطارات على الموبايل من غير ما حد يشوفه.
+  const showBgCosmos = !(view === 'projects' && cosmosMode) && view !== 'office';
 
   if (loadErr) {
     return <div className="wrap" style={{ paddingTop: 40 }}><div className="banner">مش عارفة أجيب البيانات دلوقتي. جرّب تحديث الصفحة.</div></div>;
