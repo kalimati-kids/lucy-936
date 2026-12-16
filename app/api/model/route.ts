@@ -10,7 +10,7 @@ import { NextResponse } from 'next/server';
  * المصدر والترخيص: LICENSE-MODELS.md في جذر الريبو.
  */
 const SOURCE =
-  'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r169/examples/models/gltf/Soldier.glb';
+  'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models@main/2.0/CesiumMan/glTF-Binary/CesiumMan.glb';
 
 export const revalidate = 86400;
 
