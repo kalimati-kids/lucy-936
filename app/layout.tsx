@@ -3,6 +3,7 @@ import './mobile.css';
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic } from 'next/font/google';
 import EdgeFade from '../components/EdgeFade';
+import PwaRegister from '../components/PwaRegister';
 import { BOARD_TZ, boardTitle } from '@/lib/board-config';
 import { getOwnerName } from '@/lib/owner';
 import { DEMO_BANNER, demoMode } from '@/lib/demo';
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         )}
         {children}
+        <PwaRegister />
         <EdgeFade />
       </body>
     </html>
