@@ -232,6 +232,10 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   const [ownerFilter, setOwnerFilter] = useState<string[]>([]);
   const [kindFilter, setKindFilter] = useState<MemoryKind[]>([]);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [quickAdd, setQuickAdd] = useState(false);
+  const [qaProject, setQaProject] = useState('');
+  const [qaStep, setQaStep] = useState('');
+  const [qaTitle, setQaTitle] = useState('');
   const [editingMem, setEditingMem] = useState<string | null>(null);
   const [memDraft, setMemDraft] = useState('');
   const [adding, setAdding] = useState(false);
@@ -2109,6 +2113,77 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                 <button className="iconbtn" title="اقفل" onClick={() => setCosmosSel(null)}>×</button>
               </div>
               <div className="cosmos-drawer-body" ref={drawerRef}>{renderProject({ p })}</div>
+            </aside>
+          </div>
+        );
+      })()}
+
+      <button
+        type="button"
+        onClick={() => setQuickAdd(true)}
+        aria-label="أضف تاسك"
+        style={{ position: 'fixed', insetInlineStart: 14, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)', zIndex: 55, display: 'inline-flex', alignItems: 'center', gap: 6, font: 'inherit', fontSize: 13, fontWeight: 600, padding: '9px 14px', borderRadius: 999, color: '#fff6ee', background: 'rgba(122,58,26,0.92)', border: '1px solid rgba(255,226,200,0.34)', boxShadow: '0 8px 22px rgba(0,0,0,0.35)', cursor: 'pointer' }}
+      >
+        <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>+</span> أضف تاسك
+      </button>
+
+      {quickAdd && (() => {
+        const openProjects = board.projects.filter((p) => !p.archived);
+        const proj = openProjects.find((p) => p.id === qaProject) || openProjects[0];
+        const step = proj?.steps.find((s) => s.id === qaStep) || proj?.steps[0];
+        const canAdd = !!proj && !!step && qaTitle.trim().length > 0;
+        return (
+          <div
+            onClick={(e) => { if (e.target === e.currentTarget) setQuickAdd(false); }}
+            style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', background: 'rgba(6,4,8,0.62)', padding: 12 }}
+          >
+            <aside
+              role="dialog"
+              aria-label="أضف تاسك"
+              style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 6, padding: 14, borderRadius: 16, background: '#150d19', border: '1px solid rgba(220,174,149,0.3)', color: '#fff6ee', boxShadow: '0 18px 40px rgba(0,0,0,0.5)' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
+                <b>أضف تاسك</b>
+                <button type="button" className="iconbtn" onClick={() => setQuickAdd(false)} aria-label="اقفل">×</button>
+              </div>
+              {openProjects.length === 0 ? (
+                <p className="hint">مفيش مشروع مفتوح. اعمل مشروع الأول.</p>
+              ) : (
+                <>
+                  <span style={{ fontSize: 11, color: "#d9c4b8" }}>المشروع</span>
+                  <select className="g-input" value={proj?.id || ''} onChange={(e) => { setQaProject(e.target.value); setQaStep(''); }}>
+                    {openProjects.map((p) => <option key={p.id} value={p.id}>{val(p.name)}</option>)}
+                  </select>
+                  <span style={{ fontSize: 11, color: "#d9c4b8" }}>الخطوة</span>
+                  <select className="g-input" value={step?.id || ''} onChange={(e) => setQaStep(e.target.value)}>
+                    {proj?.steps.map((s) => <option key={s.id} value={s.id}>{val(s.name)}</option>)}
+                  </select>
+                  <span style={{ fontSize: 11, color: "#d9c4b8" }}>اسم التاسك</span>
+                  <input className="g-input" value={qaTitle} onChange={(e) => setQaTitle(e.target.value)} placeholder="اكتب التاسك…" />
+                  <button
+                    type="button"
+                    className="btn-sm primary"
+                    disabled={!canAdd}
+                    style={{ marginTop: 4 }}
+                    onClick={() => {
+                      if (!proj || !step || !qaTitle.trim()) return;
+                      const title = qaTitle.trim();
+                      const id = 't-' + uid();
+                      upd((b) => {
+                        const x = b.projects.find((y) => y.id === proj.id)?.steps.find((y) => y.id === step.id);
+                        if (!x) return;
+                        x.tasks.push({ id, title: { v: title, src: 'manual' }, status: { v: 'not_started', src: 'manual' }, owner: { v: 'لوسي', src: 'manual' }, due: { v: '', src: 'manual' }, note: { v: '', src: 'manual' } });
+                      });
+                      setQuickAdd(false);
+                      setQaTitle('');
+                      setQaProject(proj.id);
+                      setQaStep(step.id);
+                      setView('projects');
+                      setFocusId(id);
+                    }}
+                  >أضف التاسك</button>
+                </>
+              )}
             </aside>
           </div>
         );
