@@ -2128,7 +2128,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
       </button>
 
       {quickAdd && (() => {
-        const openProjects = board.projects.filter((p) => !p.archived);
+        const openProjects = board.projects.filter((p) => p.kind !== 'parked');
         const proj = openProjects.find((p) => p.id === qaProject) || openProjects[0];
         const step = proj?.steps.find((s) => s.id === qaStep) || proj?.steps[0];
         const canAdd = !!proj && !!step && qaTitle.trim().length > 0;
