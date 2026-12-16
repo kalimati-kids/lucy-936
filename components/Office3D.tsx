@@ -246,8 +246,8 @@ export default function Office3D({
           background: #9fd8ff; box-shadow: 0 0 6px rgba(140, 210, 255, .6); }
         .of3-man { position: absolute; right: 16%; bottom: 24%; transform-style: preserve-3d; animation: of3type 3.4s ease-in-out infinite; }
         .of3-walker { position: absolute; left: 14%; bottom: 52%; animation: of3walk 7s ease-in-out infinite; opacity: .95; }
-        .of3-plate { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%) rotateX(-58deg);
-          font-size: ${narrow ? 8 : 9.5}px; line-height: 1.3; padding: 1px 5px; border-radius: 5px; white-space: nowrap;
+        .of3-plate { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%) rotateX(-58deg);
+          font-size: ${narrow ? 10 : 11.5}px; font-weight: 600; line-height: 1.35; padding: 1px 6px; border-radius: 6px; white-space: nowrap;
           color: #fff6ee; background: rgba(18, 10, 14, 0.82); border: 1px solid rgba(255, 236, 226, 0.16); }
         .of3-hint { margin: 0; padding: 6px 10px 8px; text-align: center; font-size: ${narrow ? 10 : 11.5}px;
           color: #e8d8cf; background: rgba(10, 6, 12, 0.55); }
