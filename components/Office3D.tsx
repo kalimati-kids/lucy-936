@@ -393,7 +393,7 @@ export default function Office3D({
 
         {welcome && (
           <div className="of3-welcome" role="status">
-            <span>أهلاً بيك في {BOARD_NAME}</span>
+            <span>أهلاً بيك في شركة أحمد ميديا</span>
           </div>
         )}
 
