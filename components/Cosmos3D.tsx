@@ -178,7 +178,7 @@ type CosmosCompany = { id: string; name: string; archived?: boolean; roles?: Arr
 
 function buildNodes(board: Board, spend?: SpendView | null, companies?: CosmosCompany[]): NodeDef[] {
   const nodes: NodeDef[] = [
-    { kind: 'core', label: 'Lucy 936', tip: 'Lucy 936', tone: CORE_TONE, size: 0.8, host: -1, radius: 0, tiltA: 0, tiltB: 0, phase0: 0, speed: 0 },
+    { kind: 'core', label: 'الشركة', tip: 'الشركة', tone: CORE_TONE, size: 0.8, host: -1, radius: 0, tiltA: 0, tiltB: 0, phase0: 0, speed: 0 },
   ];
   const projects = board.projects || [];
   const seenFiles = new Set<string>();
@@ -1646,4 +1646,3 @@ export default function Cosmos3D({
     </div>
   );
 }
-
