@@ -1,33 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD_NAME } from '@/lib/board-config';
 
 /**
- * المكتب 3D — المكان اللي المشاريع ساكنة فيه.
+ * المكتب 3D — المكان اللي المشاريع ساكنة فيه (Three.js).
  *
- * ٣ أدوار شفافة، وكل مشروع ليه أوضة على دور. اللي واقف في الأوضة هو
- * المسؤول الحقيقي اللي مكتوب على المشروع في اللوحة — مفيش اسم متخترع هنا.
- * الضغط على أوضة بيفتح كارت المشروع، والسحب بيلف المكان، والقرب بإصبعين
- * بيزوّم. الشاشة دي قراءة بس: مفيش أي كتابة ولا تغيير من هنا.
+ * ٣ أدوار شفافة، وأوضة لكل مشروع، وفي كل أوضة موظف مجسّم بشري متحرك
+ * (idle / walk) من موديل CC0 على CDN عام. المصدر والترخيص في
+ * LICENSE-MODELS.md في جذر الريبو.
+ *
+ * الأداء: على الشاشات الصغيرة بنحرّك ١٢ مجسم كحد أقصى والباقي ثابت،
+ * وبنقلل دقة الرسم. الشاشة قراءة بس: مفيش أي كتابة من هنا.
  */
 
-type F = { v: string; src?: string; at?: string };
-type Task = { id: string; title: F; status: F; owner: F };
+const MODEL_URL =
+  'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r169/examples/models/gltf/Soldier.glb';
+
+type F = { v: string };
+type Task = { id: string; title: F; status: F };
 type Step = { id: string; name: F; status: F; tasks: Task[] };
-type Project = {
-  id: string;
-  name: F;
-  owner: F;
-  status: F;
-  kind?: string;
-  steps: Step[];
-  archived?: boolean;
-};
+type Project = { id: string; name: F; owner: F; status: F; steps: Step[]; archived?: boolean };
 
 type Room = {
   id: string;
-  idx: number;
   name: string;
   staff: string;
   owner: string;
@@ -35,81 +31,21 @@ type Room = {
   steps: number;
   open: number;
   total: number;
-  tone: string;
 };
 
-const STATE_TONE: Record<string, string> = {
-  شغال: '#63d6a4',
-  بيشتغل: '#63d6a4',
-  'مستني مراجعة': '#e6b64c',
-  'مستني قرارك': '#e6b64c',
-  مستني: '#e6b64c',
-  متوقف: '#e57373',
-  مقفول: '#8b8296',
-  خلص: '#8b8296',
-  فاضي: '#8b8296',
-};
-
-/** أسماء شخصيات الموظفين اللي بتقعد في الأوض — ثابتة بالترتيب عشان متتغيّرش كل تحديث. */
 const STAFF_NAMES = [
   'محمد', 'مصطفى', 'هالة', 'نور', 'سارة', 'كريم',
   'منى', 'طارق', 'ياسمين', 'عمرو', 'شيماء', 'حسام',
   'أمينة', 'خالد', 'دينا', 'رامي', 'سلمى', 'ياسر',
 ];
 
+const TINTS = ['#63d6a4', '#7aa7ff', '#e6b64c', '#c98fb0', '#8fd0e6', '#c9a227', '#b0b7c9'];
+
 const FLOOR_CAP = 6;
-const ROOM_SPOTS = [
-  { x: 6, y: 8 },
-  { x: 37, y: 8 },
-  { x: 68, y: 8 },
-  { x: 6, y: 54 },
-  { x: 37, y: 54 },
-  { x: 68, y: 54 },
+const SPOTS: Array<[number, number]> = [
+  [-2.6, -1.6], [0, -1.6], [2.6, -1.6],
+  [-2.6, 1.6], [0, 1.6], [2.6, 1.6],
 ];
-
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-
-/** ألوان البشر والهدوم — تنويع حقيقي لكل موظف. */
-const SKINS = ['#f2cdac', '#e3b48c', '#cf9569', '#a9714b', '#f7dcc2'];
-const HAIRS = ['#241d2b', '#3b2a20', '#5b3a22', '#7d5a3c', '#1c1720'];
-const SHIRTS = ['#63d6a4', '#7aa7ff', '#e6b64c', '#c98fb0', '#8fd0e6', '#c9a227', '#b0b7c9'];
-
-/** موظف: وش بملامح (عيون وحواجب وبؤ وأنف)، شعر بأشكال مختلفة، هدوم بلون، وجسم بمقاس. */
-function Person({ i, tone, delay }: { i: number; tone: string; delay: number }) {
-  const skin = SKINS[i % SKINS.length];
-  const hair = HAIRS[i % HAIRS.length];
-  const shirt = SHIRTS[(i + 3) % SHIRTS.length];
-  const style = i % 4; // 0 قصير، 1 طويل، 2 طرحة، 3 لحية
-  const tall = i % 3 === 0;
-  return (
-    <svg
-      className="of3-person"
-      width="22"
-      height="34"
-      viewBox="0 0 22 34"
-      aria-hidden="true"
-      style={{ animationDelay: `${delay}ms`, transform: tall ? 'scaleY(1.08)' : undefined }}
-    >
-      <ellipse cx="11" cy="32.2" rx="6.4" ry="1.4" fill="rgba(0,0,0,.34)" />
-      <path d="M7 15h8l2.2 9.2H4.8z" fill={shirt} />
-      <rect x="5.8" y="23.4" width="3.2" height="6.6" rx="1.4" fill="#2b2233" />
-      <rect x="13" y="23.4" width="3.2" height="6.6" rx="1.4" fill="#2b2233" />
-      <rect x="2.5" y="16.4" width="2.6" height="7.2" rx="1.3" fill={skin} />
-      <rect x="16.9" y="16.4" width="2.6" height="7.2" rx="1.3" fill={skin} />
-      <circle cx="11" cy="9.6" r="5.2" fill={skin} />
-      {style === 1 && <path d="M5.4 9c0-3.6 2.6-5.6 5.6-5.6S16.6 5.4 16.6 9v6.6h-1.6V9.4H6.9V15.6H5.4z" fill={hair} />}
-      {style === 2 && <path d="M5.2 9.4c0-4 2.7-6 5.8-6s5.8 2 5.8 6v7.4h-2.1v-6.2h-7.4v6.2H5.2z" fill={tone} opacity="0.85" />}
-      {style !== 2 && <path d="M5.9 9.3a5.1 5.1 0 0 1 10.2 0c0-3.2-2.2-5-5.1-5S5.9 6.1 5.9 9.3z" fill={hair} />}
-      <circle cx="9.1" cy="9.4" r="0.72" fill="#20181f" />
-      <circle cx="12.9" cy="9.4" r="0.72" fill="#20181f" />
-      <path d="M8.2 7.9h1.9" stroke="#20181f" strokeWidth="0.6" strokeLinecap="round" />
-      <path d="M11.9 7.9h1.9" stroke="#20181f" strokeWidth="0.6" strokeLinecap="round" />
-      <path d="M11 10.2v1.1" stroke={skin === '#a9714b' ? '#6d4630' : '#c99b78'} strokeWidth="0.55" strokeLinecap="round" />
-      <path d="M9.7 12.2c.8.7 1.8.7 2.6 0" stroke="#8d4b3c" strokeWidth="0.7" strokeLinecap="round" fill="none" />
-      {style === 3 && <path d="M8.4 12.6c.7 1.5 4.5 1.5 5.2 0 .5 1.7-1.1 2.9-2.6 2.9s-3.1-1.2-2.6-2.9z" fill={hair} />}
-    </svg>
-  );
-}
 
 export default function Office3D({
   onOpen,
@@ -117,323 +53,451 @@ export default function Office3D({
   cosmos?: unknown;
   onOpen?: (id: string) => void;
 } = {}) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [err, setErr] = useState('');
-  const [rot, setRot] = useState(-18);
-  const [tilt, setTilt] = useState(58);
-  const [zoom, setZoom] = useState(1);
-  const [fit, setFit] = useState(1);
-  const sceneRef = useRef<HTMLDivElement | null>(null);
-  const [sel, setSel] = useState<string>('');
+  const [sel, setSel] = useState('');
+  const [fps, setFps] = useState(0);
+  const [showFps, setShowFps] = useState(false);
   const [welcome, setWelcome] = useState(true);
-  const [narrow, setNarrow] = useState(false);
-  const drag = useRef<{ x: number; y: number; rot: number; tilt: number } | null>(null);
-  const pinch = useRef<{ d: number; zoom: number } | null>(null);
-
-  useEffect(() => {
-    const on = () => setNarrow(window.innerWidth <= 760);
-    on();
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-
-  const plateW = narrow ? 300 : 620;
-  const plateH = narrow ? 190 : 300;
-  const floorGap = narrow ? 104 : 148;
-
-  // الكاميرا الافتراضية بتفتح على الشركة كلها: بنحسب مقياس يملا عرض الكانفس
-  useEffect(() => {
-    const el = sceneRef.current;
-    if (!el) return;
-    const calc = () => {
-      const cw = el.clientWidth || 360;
-      const ch = el.clientHeight || 400;
-      const byW = (cw - 14) / (plateW * 1.32);
-      const byH = (ch - 18) / (plateH + floorGap * 2 + 40);
-      setFit(Math.max(0.28, Math.min(1, Math.min(byW, byH))));
-    };
-    calc();
-    const ro = new ResizeObserver(calc);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [plateW, plateH, floorGap]);
-
-  useEffect(() => {
-    setZoom(fit);
-  }, [fit]);
+  const [err, setErr] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => setWelcome(false), 4200);
     return () => clearTimeout(t);
   }, []);
 
-  const load = useCallback(async () => {
-    try {
-      const r = await fetch('/api/state', { cache: 'no-store' });
-      if (!r.ok) {
-        setErr('مش عارفة أوصل للوحة.');
-        return;
-      }
-      const j = await r.json();
-      const list: Project[] = Array.isArray(j?.state?.projects) ? j.state.projects : [];
-      const next: Room[] = list
-        .filter((p) => !p.archived)
-        .slice(0, 18)
-        .map((p, idx) => {
-          const tasks = (p.steps || []).flatMap((s) => s.tasks || []);
-          const open = tasks.filter((t) => {
-            const st = String(t?.status?.v || '');
-            return st !== 'خلص' && st !== 'done' && st !== 'مقفول';
-          }).length;
-          const state = String(p?.status?.v || 'فاضي');
-          return {
-            id: p.id,
-            idx,
-            name: String(p?.name?.v || 'مشروع'),
-            staff: STAFF_NAMES[idx % STAFF_NAMES.length],
-            owner: String(p?.owner?.v || ''),
-            state,
-            steps: (p.steps || []).length,
-            open,
-            total: tasks.length,
-            tone: STATE_TONE[state] || '#c9a227',
-          };
-        });
-      setRooms(next);
-      setErr('');
-    } catch {
-      setErr('مش عارفة أوصل للوحة.');
-    }
-  }, []);
-
   useEffect(() => {
-    void load();
-    const t = setInterval(load, 15000);
-    return () => clearInterval(t);
-  }, [load]);
+    let alive = true;
+    (async () => {
+      try {
+        const r = await fetch('/api/state', { cache: 'no-store' });
+        if (!r.ok) throw new Error('state');
+        const j = await r.json();
+        const list: Project[] = Array.isArray(j?.state?.projects) ? j.state.projects : [];
+        if (!alive) return;
+        setRooms(
+          list
+            .filter((p) => !p.archived)
+            .slice(0, 18)
+            .map((p, idx) => {
+              const tasks = (p.steps || []).flatMap((s) => s.tasks || []);
+              const open = tasks.filter((t) => {
+                const st = String(t?.status?.v || '');
+                return st !== 'خلص' && st !== 'done' && st !== 'مقفول';
+              }).length;
+              return {
+                id: p.id,
+                name: String(p?.name?.v || 'مشروع'),
+                staff: STAFF_NAMES[idx % STAFF_NAMES.length],
+                owner: String(p?.owner?.v || ''),
+                state: String(p?.status?.v || 'فاضي'),
+                steps: (p.steps || []).length,
+                open,
+                total: tasks.length,
+              };
+            }),
+        );
+      } catch {
+        if (alive) setErr('مش عارفة أجيب المشاريع.');
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const floors = useMemo(() => {
     const out: Room[][] = [];
     for (let i = 0; i < rooms.length; i += FLOOR_CAP) out.push(rooms.slice(i, i + FLOOR_CAP));
-    return out.length ? out : [[], [], []];
+    while (out.length < 3) out.push([]);
+    return out;
   }, [rooms]);
 
   const active = rooms.find((r) => r.id === sel) || null;
 
-  const reset = () => {
-    setRot(-18);
-    setTilt(58);
-    setZoom(fit);
-  };
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || rooms.length === 0) return;
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    drag.current = { x: e.clientX, y: e.clientY, rot, tilt };
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const dx = e.clientX - d.x;
-    const dy = e.clientY - d.y;
-    if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
-    setRot(clamp(d.rot + dx * 0.22, -70, 70));
-    setTilt(clamp(d.tilt - dy * 0.2, 28, 76));
-  };
-  const onPointerUp = () => {
-    drag.current = null;
-  };
-  const onWheel = (e: React.WheelEvent) => {
-    setZoom((z) => clamp(z - e.deltaY * 0.0012, fit, fit * 2.6));
-  };
-  const onTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length === 2) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      pinch.current = { d: Math.hypot(dx, dy), zoom };
-    }
-  };
-  const onTouchMove = (e: React.TouchEvent) => {
-    const p = pinch.current;
-    if (!p || e.touches.length !== 2) return;
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const d = Math.hypot(dx, dy);
-    if (p.d > 0) setZoom(clamp((p.zoom * d) / p.d, fit, fit * 2.6));
-  };
-  const onTouchEnd = () => {
-    pinch.current = null;
-  };
+    let stop = false;
+    let cleanup = () => {};
 
-  const showNames = zoom > fit * 1.3;
+    (async () => {
+      try {
+        const THREE = await import('three');
+        const { OrbitControls } = await import('three/examples/jsm/controls/OrbitControls.js');
+        const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+        const { clone: cloneSkinned } = await import('three/examples/jsm/utils/SkeletonUtils.js');
+
+        const narrow = host.clientWidth < 620;
+        const renderer = new THREE.WebGLRenderer({ antialias: !narrow, alpha: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 2));
+        renderer.setSize(host.clientWidth, host.clientHeight);
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
+        renderer.domElement.style.display = 'block';
+        host.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x140c10, 26, 52);
+
+        const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.1, 200);
+        camera.position.set(0, 13, 20);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 14;
+        controls.maxDistance = 46;
+        controls.maxPolarAngle = Math.PI * 0.46;
+        controls.target.set(0, 4, 0);
+        controls.update();
+
+        scene.add(new THREE.HemisphereLight(0xffe6cf, 0x22131a, 1.15));
+        const key = new THREE.DirectionalLight(0xffd9b0, 1.5);
+        key.position.set(8, 18, 10);
+        scene.add(key);
+        const rim = new THREE.DirectionalLight(0x6fd6c4, 0.7);
+        rim.position.set(-10, 8, -8);
+        scene.add(rim);
+
+        // الأدوار
+        const slabGeo = new THREE.BoxGeometry(9.6, 0.28, 7.2);
+        const slabMat = new THREE.MeshPhysicalMaterial({
+          color: 0x2f8c84,
+          transparent: true,
+          opacity: 0.42,
+          roughness: 0.25,
+          metalness: 0.1,
+          transmission: 0.25,
+        });
+        const floorY = [0.6, 5.2, 9.8];
+        floorY.forEach((y) => {
+          const slab = new THREE.Mesh(slabGeo, slabMat);
+          slab.position.set(0, y, 0);
+          scene.add(slab);
+          const edge = new THREE.Mesh(
+            new THREE.BoxGeometry(9.7, 0.06, 7.3),
+            new THREE.MeshBasicMaterial({ color: 0x8ef0da, transparent: true, opacity: 0.28 }),
+          );
+          edge.position.set(0, y - 0.16, 0);
+          scene.add(edge);
+        });
+
+        const tileGeo = new THREE.PlaneGeometry(2.3, 2.6);
+        const deskGeo = new THREE.BoxGeometry(1.05, 0.1, 0.62);
+        const legGeo = new THREE.BoxGeometry(0.07, 0.42, 0.07);
+        const monGeo = new THREE.BoxGeometry(0.5, 0.32, 0.05);
+        const rugGeo = new THREE.PlaneGeometry(1.15, 0.9);
+
+        const pickables: Array<{ mesh: import('three').Object3D; id: string }> = [];
+        const nameSprites: import('three').Sprite[] = [];
+
+        const makeLabel = (text: string) => {
+          const c = document.createElement('canvas');
+          c.width = 256;
+          c.height = 64;
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = 'rgba(16,10,14,0.82)';
+            ctx.fillRect(0, 8, 256, 48);
+            ctx.fillStyle = '#fff6ee';
+            ctx.font = '600 30px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 34);
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.needsUpdate = true;
+          const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+          const sp = new THREE.Sprite(mat);
+          sp.scale.set(1.5, 0.38, 1);
+          return sp;
+        };
+
+        floors.forEach((floorRooms, fi) => {
+          floorRooms.forEach((room, ri) => {
+            const [x, z] = SPOTS[ri] || [0, 0];
+            const y = floorY[fi] + 0.16;
+
+            const tile = new THREE.Mesh(tileGeo, new THREE.MeshStandardMaterial({ color: 0xe8e6ee, transparent: true, opacity: 0.14 }));
+            tile.rotation.x = -Math.PI / 2;
+            tile.position.set(x, y, z);
+            scene.add(tile);
+
+            const rug = new THREE.Mesh(rugGeo, new THREE.MeshStandardMaterial({ color: 0xd67a3e, roughness: 0.9 }));
+            rug.rotation.x = -Math.PI / 2;
+            rug.position.set(x - 0.35, y + 0.01, z + 0.45);
+            scene.add(rug);
+
+            const desk = new THREE.Mesh(deskGeo, new THREE.MeshStandardMaterial({ color: 0xf2eef4, roughness: 0.6 }));
+            desk.position.set(x + 0.35, y + 0.45, z - 0.35);
+            scene.add(desk);
+            [-0.4, 0.4].forEach((dx) => {
+              [-0.2, 0.2].forEach((dz) => {
+                const leg = new THREE.Mesh(legGeo, new THREE.MeshStandardMaterial({ color: 0x9a93a3 }));
+                leg.position.set(x + 0.35 + dx, y + 0.21, z - 0.35 + dz);
+                scene.add(leg);
+              });
+            });
+            const mon = new THREE.Mesh(monGeo, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x2b5f86, emissiveIntensity: 0.8 }));
+            mon.position.set(x + 0.35, y + 0.66, z - 0.5);
+            scene.add(mon);
+
+            const label = makeLabel(room.staff);
+            label.position.set(x, y + 1.85, z);
+            label.visible = false;
+            scene.add(label);
+            nameSprites.push(label);
+
+            pickables.push({ mesh: tile, id: room.id });
+            pickables.push({ mesh: desk, id: room.id });
+          });
+        });
+
+        // المجسمات البشرية
+        const loader = new GLTFLoader();
+        const gltf = await new Promise<import('three').GLTF>((res, rej) => loader.load(MODEL_URL, res, undefined, rej));
+        if (stop) {
+          renderer.dispose();
+          return;
+        }
+        const base = gltf.scene;
+        const clips = gltf.animations || [];
+        const idleClip = clips.find((c) => /idle/i.test(c.name)) || clips[0];
+        const walkClip = clips.find((c) => /walk/i.test(c.name)) || clips[1] || idleClip;
+
+        const mixers: import('three').AnimationMixer[] = [];
+        const maxAnimated = narrow ? 12 : 18;
+        let animated = 0;
+
+        floors.forEach((floorRooms, fi) => {
+          floorRooms.forEach((room, ri) => {
+            const [x, z] = SPOTS[ri] || [0, 0];
+            const y = floorY[fi] + 0.16;
+            const person = cloneSkinned(base);
+            person.scale.setScalar(0.019);
+            person.position.set(x - 0.2, y, z + 0.35);
+            person.rotation.y = Math.PI;
+            const tint = new THREE.Color(TINTS[(fi * 6 + ri) % TINTS.length]);
+            person.traverse((o) => {
+              const mesh = o as import('three').Mesh;
+              if (mesh.isMesh && mesh.material) {
+                const m = (mesh.material as import('three').MeshStandardMaterial).clone();
+                m.color = m.color.clone().lerp(tint, 0.45);
+                mesh.material = m;
+              }
+            });
+            scene.add(person);
+
+            if (animated < maxAnimated) {
+              const mixer = new THREE.AnimationMixer(person);
+              const clip = animated % 4 === 3 ? walkClip : idleClip;
+              const action = mixer.clipAction(clip);
+              action.play();
+              mixer.timeScale = 0.85 + (animated % 5) * 0.06;
+              mixers.push(mixer);
+              animated += 1;
+            }
+          });
+        });
+
+        // تفاعل: ضغط على أوضة
+        const ray = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const onClick = (ev: PointerEvent) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+          ray.setFromCamera(pointer, camera);
+          const hits = ray.intersectObjects(pickables.map((p) => p.mesh), true);
+          if (hits.length === 0) return;
+          const found = pickables.find((p) => p.mesh === hits[0].object);
+          if (found) setSel(found.id);
+        };
+        renderer.domElement.addEventListener('pointerup', onClick);
+
+        let raf = 0;
+        const clock = new THREE.Clock();
+        let frames = 0;
+        let acc = 0;
+
+        const loop = () => {
+          raf = requestAnimationFrame(loop);
+          const dt = clock.getDelta();
+          mixers.forEach((m) => m.update(dt));
+          controls.update();
+          const near = camera.position.distanceTo(controls.target) < 22;
+          nameSprites.forEach((s) => {
+            s.visible = near;
+          });
+          renderer.render(scene, camera);
+          frames += 1;
+          acc += dt;
+          if (acc >= 1) {
+            setFps(Math.round(frames / acc));
+            frames = 0;
+            acc = 0;
+          }
+        };
+        loop();
+
+        const onResize = () => {
+          if (!host.clientWidth || !host.clientHeight) return;
+          camera.aspect = host.clientWidth / host.clientHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(host.clientWidth, host.clientHeight);
+        };
+        window.addEventListener('resize', onResize);
+
+        cleanup = () => {
+          cancelAnimationFrame(raf);
+          window.removeEventListener('resize', onResize);
+          renderer.domElement.removeEventListener('pointerup', onClick);
+          controls.dispose();
+          scene.traverse((o) => {
+            const mesh = o as import('three').Mesh;
+            if (mesh.isMesh) {
+              mesh.geometry?.dispose?.();
+              const mat = mesh.material as import('three').Material | import('three').Material[];
+              if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+              else mat?.dispose?.();
+            }
+          });
+          renderer.dispose();
+          if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement);
+        };
+      } catch {
+        if (!stop) setErr('العرض 3D مش شغال على المتصفح ده — جرّب تحديث الصفحة.');
+      }
+    })();
+
+    return () => {
+      stop = true;
+      cleanup();
+    };
+  }, [floors, rooms.length]);
 
   return (
-    <div className={`of3-wrap${narrow ? ' of3-lite' : ''}`}>
-      <style>{`
-        @keyframes of3bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.4px) } }
-        @keyframes of3in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
-        @keyframes of3walk { 0% { transform: translateX(0) } 45% { transform: translateX(46px) } 55% { transform: translateX(46px) } 100% { transform: translateX(0) } }
-        @keyframes of3type { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-0.8px) } }
-        @media (prefers-reduced-motion: reduce) {
-          .of3-person, .of3-walker { animation: none !important; }
-        }
-        .of3-person { animation: of3bob 2.6s ease-in-out infinite; }
-        .of3-lite .of3-person { animation: none; }
-        .of3-lite .of3-walker { animation-duration: 9s; }
-        .of3-wrap { position: relative; border-radius: 16px; overflow: hidden;
-          background: radial-gradient(circle at 50% 22%, rgba(122, 58, 26, 0.55) 0%, rgba(42, 22, 20, 0.94) 46%, rgba(14, 9, 10, 1) 100%);
-          border: 1px solid rgba(220, 174, 149, 0.22); }
-        .of3-scene { height: ${narrow ? 420 : 520}px; display: flex; align-items: center; justify-content: center;
-          perspective: 1100px; touch-action: none; cursor: grab; }
-        .of3-world { transform-style: preserve-3d; transition: transform .12s linear; }
-        .of3-floor { position: absolute; transform-style: preserve-3d; }
-        .of3-slab { position: absolute; inset: 0; border-radius: 10px;
-          background: linear-gradient(180deg, rgba(38, 96, 92, 0.5), rgba(18, 62, 60, 0.62));
-          border: 1px solid rgba(126, 226, 208, 0.35);
-          box-shadow: 0 0 26px rgba(64, 200, 178, 0.14), inset 0 0 40px rgba(80, 220, 196, 0.08); }
-        .of3-room { position: absolute; width: 28%; height: 40%; border: 0; padding: 0; background: transparent;
-          cursor: pointer; transform-style: preserve-3d; }
-        .of3-tile { position: absolute; inset: 0; border-radius: 6px;
-          background: linear-gradient(180deg, rgba(236, 236, 240, 0.16), rgba(120, 120, 140, 0.12));
-          border: 1px solid rgba(226, 226, 240, 0.22); }
-        .of3-rug { position: absolute; left: 12%; bottom: 8%; width: 52%; height: 42%; border-radius: 3px;
-          background: linear-gradient(180deg, rgba(214, 122, 62, 0.85), rgba(160, 78, 40, 0.8)); }
-        .of3-desk { position: absolute; right: 14%; bottom: 18%; width: 30%; height: 26%; border-radius: 2px;
-          background: #e8e2ea; box-shadow: 0 1px 0 rgba(0,0,0,.4); }
-        .of3-mon { position: absolute; right: 20%; bottom: 34%; width: 12%; height: 14%; border-radius: 1px;
-          background: #9fd8ff; box-shadow: 0 0 6px rgba(140, 210, 255, .6); }
-        .of3-man { position: absolute; right: 16%; bottom: 24%; transform-style: preserve-3d; animation: of3type 3.4s ease-in-out infinite; }
-        .of3-walker { position: absolute; left: 14%; bottom: 52%; animation: of3walk 7s ease-in-out infinite; opacity: .95; }
-        .of3-plate { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%) rotateX(-58deg);
-          font-size: ${narrow ? 6.5 : 7.5}px; font-weight: 600; line-height: 1.3; padding: 0 4px; border-radius: 4px; white-space: nowrap;
-          color: #fff6ee; background: rgba(18, 10, 14, 0.82); border: 1px solid rgba(255, 236, 226, 0.16); }
-        .of3-hint { margin: 0; padding: 6px 10px 8px; text-align: center; font-size: ${narrow ? 10 : 11.5}px;
-          color: #e8d8cf; background: rgba(10, 6, 12, 0.55); }
-        .of3-reset { position: absolute; top: 8px; inset-inline-start: 8px; z-index: 3;
-          font: inherit; font-size: 11px; padding: 5px 9px; border-radius: 9px; cursor: pointer;
-          color: #fff6ee; background: rgba(18, 10, 14, 0.78); border: 1px solid rgba(255, 236, 226, 0.22); }
-        .of3-welcome { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
-          background: rgba(8, 5, 8, 0.72); backdrop-filter: blur(3px); animation: of3in .5s ease-out; }
-        .of3-welcome span { font-size: ${narrow ? 17 : 22}px; font-weight: 700; color: #fff6ee;
-          padding: 12px 18px; border-radius: 14px; background: rgba(122, 58, 26, 0.55);
-          border: 1px solid rgba(255, 226, 200, 0.28); }
-        .of3-card { position: absolute; inset-inline: 8px; bottom: 8px; z-index: 3; padding: 10px 12px;
-          border-radius: 12px; background: rgba(16, 10, 14, 0.92); border: 1px solid rgba(255, 236, 226, 0.18);
-          color: #fff6ee; font-size: 12px; line-height: 1.7; }
-        .of3-card b { font-size: 13px; }
-        .of3-close { position: absolute; top: 6px; inset-inline-end: 8px; background: transparent; border: 0;
-          color: #fff6ee; font-size: 16px; cursor: pointer; }
-      `}</style>
+    <div
+      style={{
+        position: 'relative',
+        borderRadius: 16,
+        overflow: 'hidden',
+        border: '1px solid rgba(220,174,149,0.22)',
+        background:
+          'radial-gradient(circle at 50% 18%, rgba(122,58,26,0.5) 0%, rgba(38,20,18,0.95) 48%, rgba(12,8,9,1) 100%)',
+      }}
+    >
+      <div ref={hostRef} style={{ height: 420, width: '100%', touchAction: 'none' }} />
 
-      <button type="button" className="of3-reset" onClick={reset}>رجّع الزاوية</button>
-
-      <div
-        className="of3-scene"
-        ref={sceneRef}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onWheel={onWheel}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
+      <button
+        type="button"
+        onClick={() => setShowFps((v) => !v)}
+        style={{
+          position: 'absolute',
+          top: 8,
+          insetInlineStart: 8,
+          font: 'inherit',
+          fontSize: 11,
+          padding: '4px 8px',
+          borderRadius: 9,
+          color: '#fff6ee',
+          background: 'rgba(18,10,14,0.7)',
+          border: '1px solid rgba(255,236,226,0.22)',
+          cursor: 'pointer',
+        }}
       >
+        {showFps ? `${fps} إطار/ث` : 'FPS'}
+      </button>
+
+      {welcome && (
         <div
-          className="of3-world"
           style={{
-            width: plateW,
-            height: plateH,
-            position: 'relative',
-            transform: `rotateX(${tilt}deg) rotateZ(${rot}deg) scale(${zoom})`,
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(8,5,8,0.72)',
+            backdropFilter: 'blur(3px)',
           }}
         >
-          {floors.map((floorRooms, fi) => (
-            <div
-              key={fi}
-              className="of3-floor"
+          <span
+            style={{
+              fontSize: 20,
+              fontWeight: 700,
+              color: '#fff6ee',
+              padding: '12px 18px',
+              borderRadius: 14,
+              background: 'rgba(122,58,26,0.55)',
+              border: '1px solid rgba(255,226,200,0.28)',
+            }}
+          >
+            أهلاً بيك في {BOARD_NAME}
+          </span>
+        </div>
+      )}
+
+      {active && (
+        <div
+          role="dialog"
+          aria-label="كارت المشروع"
+          style={{
+            position: 'absolute',
+            insetInline: 8,
+            bottom: 8,
+            padding: '10px 12px',
+            borderRadius: 12,
+            background: 'rgba(16,10,14,0.92)',
+            border: '1px solid rgba(255,236,226,0.18)',
+            color: '#fff6ee',
+            fontSize: 12,
+            lineHeight: 1.7,
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setSel('')}
+            aria-label="إغلاق"
+            style={{ position: 'absolute', top: 4, insetInlineEnd: 8, background: 'transparent', border: 0, color: '#fff6ee', fontSize: 16, cursor: 'pointer' }}
+          >
+            ×
+          </button>
+          <b style={{ fontSize: 13 }}>{active.name}</b>
+          <div>
+            الموظف: {active.staff} · المسؤول الحقيقي: {active.owner || 'مش محدد'}
+          </div>
+          <div>الحالة: {active.state}</div>
+          <div>
+            {active.steps} خطوة · {active.open} تاسك مفتوح من {active.total}
+          </div>
+          {onOpen && (
+            <button
+              type="button"
+              onClick={() => onOpen('projects')}
               style={{
-                width: plateW,
-                height: plateH,
-                left: 0,
-                top: 0,
-                transform: `translateY(${(fi - (floors.length - 1) / 2) * floorGap}px) translateZ(0)`,
+                marginTop: 6,
+                font: 'inherit',
+                fontSize: 12,
+                padding: '5px 10px',
+                borderRadius: 9,
+                cursor: 'pointer',
+                color: '#fff6ee',
+                background: 'rgba(122,58,26,0.7)',
+                border: '1px solid rgba(255,226,200,0.3)',
               }}
             >
-              <div className="of3-slab" />
-              {floorRooms.map((room, ri) => {
-                const spot = ROOM_SPOTS[ri] || { x: 6, y: 8 };
-                return (
-                  <button
-                    key={room.id}
-                    type="button"
-                    className="of3-room"
-                    style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                    onClick={() => setSel((cur) => (cur === room.id ? '' : room.id))}
-                    title={`${room.name} — ${room.state}`}
-                    aria-label={`${room.name} — ${room.state}`}
-                  >
-                    <span className="of3-tile" />
-                    <span className="of3-rug" />
-                    <span className="of3-desk" />
-                    <span className="of3-mon" />
-                    <span className="of3-man">
-                      <Person i={room.idx} tone={room.tone} delay={ri * 180} />
-                    </span>
-                    {ri % 3 === 0 && (
-                      <span className="of3-walker">
-                        <Person i={room.idx + 7} tone="#c9a227" delay={600 + ri * 90} />
-                      </span>
-                    )}
-                    {showNames && <span className="of3-plate">{room.staff}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+              افتح تاب المشاريع
+            </button>
+          )}
         </div>
+      )}
 
-        {welcome && (
-          <div className="of3-welcome" role="status">
-            <span>أهلاً بيك في {BOARD_NAME}</span>
-          </div>
-        )}
-
-        {active && (
-          <div className="of3-card" role="dialog" aria-label="كارت المشروع">
-            <button type="button" className="of3-close" onClick={() => setSel('')} aria-label="إغلاق">×</button>
-            <b>{active.name}</b>
-            <div>
-              الموظف: {active.staff} · المسؤول الحقيقي: {active.owner || 'مش محدد'}
-            </div>
-            <div>الحالة: {active.state}</div>
-            <div>
-              {active.steps} خطوة · {active.open} تاسك مفتوح من {active.total}
-            </div>
-            {onOpen && (
-              <button
-                type="button"
-                onClick={() => onOpen('projects')}
-                style={{
-                  marginTop: 6,
-                  font: 'inherit',
-                  fontSize: 12,
-                  padding: '5px 10px',
-                  borderRadius: 9,
-                  cursor: 'pointer',
-                  color: '#fff6ee',
-                  background: 'rgba(122, 58, 26, 0.7)',
-                  border: '1px solid rgba(255, 226, 200, 0.3)',
-                }}
-              >
-                افتح تاب المشاريع
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      <p className="of3-hint">اسحب للتدوير · قرّب بإصبعين · دوس على دور أو مكتب</p>
-      {err && <p className="of3-hint" style={{ color: '#e57373' }}>{err}</p>}
-      {!err && rooms.length === 0 && <p className="of3-hint">مفيش مشاريع لسه — أول مشروع هيفتح أوضة هنا.</p>}
+      <p style={{ margin: 0, padding: '6px 10px 8px', textAlign: 'center', fontSize: 11, color: '#e8d8cf', background: 'rgba(10,6,12,0.55)' }}>
+        اسحب للتدوير · قرّب بإصبعين · دوس على دور أو مكتب
+      </p>
+      {err && <p style={{ margin: 0, padding: '0 10px 8px', fontSize: 11, color: '#e57373' }}>{err}</p>}
     </div>
   );
 }
