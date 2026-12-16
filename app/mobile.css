@@ -11,7 +11,8 @@
     order: -1;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: stretch;
+    align-items: start;
+    grid-auto-rows: 34px;
     gap: 4px;
     width: 100%;
     max-width: 100%;
@@ -27,11 +28,16 @@
   .railcard {
     width: 100%;
     min-width: 0;
-    flex: 1 1 auto;
-    padding: 3px 6px;
+    height: 34px;
+    max-height: 34px;
+    overflow: hidden;
+    padding: 2px 6px;
     border-radius: 10px;
     gap: 0;
   }
+  .railcard .planet,
+  .railcard .rc-note,
+  .railcard canvas { display: none !important; }
   .railcard .rc-top { gap: 3px; width: 100%; min-width: 0; }
   .railcard .rc-glyph { font-size: 10px; }
   .railcard .rc-name {
