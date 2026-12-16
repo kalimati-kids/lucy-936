@@ -1205,7 +1205,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
           letterSpacing: '0.2px',
         }}
       >
-        أهلاً بكم في شركة أحمد
+        أهلاً بكم في شركة أحمد ميديا
       </div>
       <WelcomeVoice />
       <RootBand goals={rootGoals} />
