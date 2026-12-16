@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import LoginAtom from '@/components/LoginAtom';
 import WelcomeVoice from '@/components/WelcomeVoice';
-import { PRODUCT_NAME } from '@/lib/board-config';
+import { BOARD_NAME, PRODUCT_NAME } from '@/lib/board-config';
 
 export default function LoginClient({ owner }: { owner: string }) {
   const [password, setPassword] = useState('');
@@ -42,7 +42,7 @@ export default function LoginClient({ owner }: { owner: string }) {
         <div className="lockup login-lockup">
           <img className="brand-mark login-mark" src="/brand/trident.png" alt="" width={26} height={51} />
           <div className="login-lockup-text">
-            <div className="lockup-name">Lucy 936</div>
+            <div className="lockup-name">{BOARD_NAME}</div>
             <div className="lockup-line">Instinct Dashboard</div>
             <div className="lockup-line">بتاعت {owner}</div>
           </div>
