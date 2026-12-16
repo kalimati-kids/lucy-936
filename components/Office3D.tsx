@@ -27,6 +27,7 @@ type Project = {
 
 type Room = {
   id: string;
+  idx: number;
   name: string;
   staff: string;
   owner: string;
@@ -68,18 +69,44 @@ const ROOM_SPOTS = [
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-/** شخص بشري صغير: راس وشعر وجسم دراعات — مش دايرة ولا أيقونة. */
-function Person({ tone, delay }: { tone: string; delay: number }) {
+/** ألوان البشر والهدوم — تنويع حقيقي لكل موظف. */
+const SKINS = ['#f2cdac', '#e3b48c', '#cf9569', '#a9714b', '#f7dcc2'];
+const HAIRS = ['#241d2b', '#3b2a20', '#5b3a22', '#7d5a3c', '#1c1720'];
+const SHIRTS = ['#63d6a4', '#7aa7ff', '#e6b64c', '#c98fb0', '#8fd0e6', '#c9a227', '#b0b7c9'];
+
+/** موظف: وش بملامح (عيون وحواجب وبؤ وأنف)، شعر بأشكال مختلفة، هدوم بلون، وجسم بمقاس. */
+function Person({ i, tone, delay }: { i: number; tone: string; delay: number }) {
+  const skin = SKINS[i % SKINS.length];
+  const hair = HAIRS[i % HAIRS.length];
+  const shirt = SHIRTS[(i + 3) % SHIRTS.length];
+  const style = i % 4; // 0 قصير، 1 طويل، 2 طرحة، 3 لحية
+  const tall = i % 3 === 0;
   return (
-    <svg className="of3-person" width="22" height="34" viewBox="0 0 22 34" aria-hidden="true" style={{ animationDelay: `${delay}ms` }}>
-      <ellipse cx="11" cy="32" rx="7" ry="1.6" fill="rgba(0,0,0,.35)" />
-      <path d="M7 15h8l2 9H5z" fill={tone} opacity="0.92" />
-      <rect x="5.6" y="23" width="3.2" height="7" rx="1.4" fill="#2b2233" />
-      <rect x="13.2" y="23" width="3.2" height="7" rx="1.4" fill="#2b2233" />
-      <circle cx="11" cy="9.5" r="5.1" fill="#f0c9a8" />
-      <path d="M5.9 9.2a5.1 5.1 0 0 1 10.2 0c0-3.1-2.2-4.9-5.1-4.9S5.9 6.1 5.9 9.2z" fill="#2b2233" />
-      <rect x="2.6" y="16.2" width="2.6" height="7.4" rx="1.3" fill="#f0c9a8" />
-      <rect x="16.8" y="16.2" width="2.6" height="7.4" rx="1.3" fill="#f0c9a8" />
+    <svg
+      className="of3-person"
+      width="22"
+      height="34"
+      viewBox="0 0 22 34"
+      aria-hidden="true"
+      style={{ animationDelay: `${delay}ms`, transform: tall ? 'scaleY(1.08)' : undefined }}
+    >
+      <ellipse cx="11" cy="32.2" rx="6.4" ry="1.4" fill="rgba(0,0,0,.34)" />
+      <path d="M7 15h8l2.2 9.2H4.8z" fill={shirt} />
+      <rect x="5.8" y="23.4" width="3.2" height="6.6" rx="1.4" fill="#2b2233" />
+      <rect x="13" y="23.4" width="3.2" height="6.6" rx="1.4" fill="#2b2233" />
+      <rect x="2.5" y="16.4" width="2.6" height="7.2" rx="1.3" fill={skin} />
+      <rect x="16.9" y="16.4" width="2.6" height="7.2" rx="1.3" fill={skin} />
+      <circle cx="11" cy="9.6" r="5.2" fill={skin} />
+      {style === 1 && <path d="M5.4 9c0-3.6 2.6-5.6 5.6-5.6S16.6 5.4 16.6 9v6.6h-1.6V9.4H6.9V15.6H5.4z" fill={hair} />}
+      {style === 2 && <path d="M5.2 9.4c0-4 2.7-6 5.8-6s5.8 2 5.8 6v7.4h-2.1v-6.2h-7.4v6.2H5.2z" fill={tone} opacity="0.85" />}
+      {style !== 2 && <path d="M5.9 9.3a5.1 5.1 0 0 1 10.2 0c0-3.2-2.2-5-5.1-5S5.9 6.1 5.9 9.3z" fill={hair} />}
+      <circle cx="9.1" cy="9.4" r="0.72" fill="#20181f" />
+      <circle cx="12.9" cy="9.4" r="0.72" fill="#20181f" />
+      <path d="M8.2 7.9h1.9" stroke="#20181f" strokeWidth="0.6" strokeLinecap="round" />
+      <path d="M11.9 7.9h1.9" stroke="#20181f" strokeWidth="0.6" strokeLinecap="round" />
+      <path d="M11 10.2v1.1" stroke={skin === '#a9714b' ? '#6d4630' : '#c99b78'} strokeWidth="0.55" strokeLinecap="round" />
+      <path d="M9.7 12.2c.8.7 1.8.7 2.6 0" stroke="#8d4b3c" strokeWidth="0.7" strokeLinecap="round" fill="none" />
+      {style === 3 && <path d="M8.4 12.6c.7 1.5 4.5 1.5 5.2 0 .5 1.7-1.1 2.9-2.6 2.9s-3.1-1.2-2.6-2.9z" fill={hair} />}
     </svg>
   );
 }
@@ -95,6 +122,8 @@ export default function Office3D({
   const [rot, setRot] = useState(-18);
   const [tilt, setTilt] = useState(58);
   const [zoom, setZoom] = useState(1);
+  const [fit, setFit] = useState(1);
+  const sceneRef = useRef<HTMLDivElement | null>(null);
   const [sel, setSel] = useState<string>('');
   const [welcome, setWelcome] = useState(true);
   const [narrow, setNarrow] = useState(false);
@@ -107,6 +136,31 @@ export default function Office3D({
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
+
+  const plateW = narrow ? 300 : 620;
+  const plateH = narrow ? 190 : 300;
+  const floorGap = narrow ? 104 : 148;
+
+  // الكاميرا الافتراضية بتفتح على الشركة كلها: بنحسب مقياس يملا عرض الكانفس
+  useEffect(() => {
+    const el = sceneRef.current;
+    if (!el) return;
+    const calc = () => {
+      const cw = el.clientWidth || 360;
+      const ch = el.clientHeight || 400;
+      const byW = (cw - 18) / (plateW * 1.5);
+      const byH = (ch - 18) / (plateH + floorGap * 2 + 40);
+      setFit(Math.max(0.28, Math.min(1, Math.min(byW, byH))));
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [plateW, plateH, floorGap]);
+
+  useEffect(() => {
+    setZoom(fit);
+  }, [fit]);
 
   useEffect(() => {
     const t = setTimeout(() => setWelcome(false), 4200);
@@ -134,6 +188,7 @@ export default function Office3D({
           const state = String(p?.status?.v || 'فاضي');
           return {
             id: p.id,
+            idx,
             name: String(p?.name?.v || 'مشروع'),
             staff: STAFF_NAMES[idx % STAFF_NAMES.length],
             owner: String(p?.owner?.v || ''),
@@ -168,7 +223,7 @@ export default function Office3D({
   const reset = () => {
     setRot(-18);
     setTilt(58);
-    setZoom(1);
+    setZoom(fit);
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -187,7 +242,7 @@ export default function Office3D({
     drag.current = null;
   };
   const onWheel = (e: React.WheelEvent) => {
-    setZoom((z) => clamp(z - e.deltaY * 0.0012, 0.65, 1.8));
+    setZoom((z) => clamp(z - e.deltaY * 0.0012, fit, fit * 2.6));
   };
   const onTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 2) {
@@ -202,14 +257,13 @@ export default function Office3D({
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
     const d = Math.hypot(dx, dy);
-    if (p.d > 0) setZoom(clamp((p.zoom * d) / p.d, 0.65, 1.8));
+    if (p.d > 0) setZoom(clamp((p.zoom * d) / p.d, fit, fit * 2.6));
   };
   const onTouchEnd = () => {
     pinch.current = null;
   };
 
-  const plateW = narrow ? 300 : 620;
-  const plateH = narrow ? 190 : 300;
+  const showNames = zoom > fit * 1.3;
 
   return (
     <div className="of3-wrap">
@@ -225,7 +279,7 @@ export default function Office3D({
         .of3-wrap { position: relative; border-radius: 16px; overflow: hidden;
           background: radial-gradient(circle at 50% 22%, rgba(122, 58, 26, 0.55) 0%, rgba(42, 22, 20, 0.94) 46%, rgba(14, 9, 10, 1) 100%);
           border: 1px solid rgba(220, 174, 149, 0.22); }
-        .of3-scene { height: ${narrow ? 380 : 460}px; display: flex; align-items: center; justify-content: center;
+        .of3-scene { height: ${narrow ? 420 : 520}px; display: flex; align-items: center; justify-content: center;
           perspective: 1100px; touch-action: none; cursor: grab; }
         .of3-world { transform-style: preserve-3d; transition: transform .12s linear; }
         .of3-floor { position: absolute; transform-style: preserve-3d; }
@@ -247,7 +301,7 @@ export default function Office3D({
         .of3-man { position: absolute; right: 16%; bottom: 24%; transform-style: preserve-3d; animation: of3type 3.4s ease-in-out infinite; }
         .of3-walker { position: absolute; left: 14%; bottom: 52%; animation: of3walk 7s ease-in-out infinite; opacity: .95; }
         .of3-plate { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%) rotateX(-58deg);
-          font-size: ${narrow ? 10 : 11.5}px; font-weight: 600; line-height: 1.35; padding: 1px 6px; border-radius: 6px; white-space: nowrap;
+          font-size: ${narrow ? 6.5 : 7.5}px; font-weight: 600; line-height: 1.3; padding: 0 4px; border-radius: 4px; white-space: nowrap;
           color: #fff6ee; background: rgba(18, 10, 14, 0.82); border: 1px solid rgba(255, 236, 226, 0.16); }
         .of3-hint { margin: 0; padding: 6px 10px 8px; text-align: center; font-size: ${narrow ? 10 : 11.5}px;
           color: #e8d8cf; background: rgba(10, 6, 12, 0.55); }
@@ -271,6 +325,7 @@ export default function Office3D({
 
       <div
         className="of3-scene"
+        ref={sceneRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -298,7 +353,7 @@ export default function Office3D({
                 height: plateH,
                 left: 0,
                 top: 0,
-                transform: `translateY(${(fi - (floors.length - 1) / 2) * (narrow ? 128 : 168)}px) translateZ(0)`,
+                transform: `translateY(${(fi - (floors.length - 1) / 2) * floorGap}px) translateZ(0)`,
               }}
             >
               <div className="of3-slab" />
@@ -319,14 +374,14 @@ export default function Office3D({
                     <span className="of3-desk" />
                     <span className="of3-mon" />
                     <span className="of3-man">
-                      <Person tone={room.tone} delay={ri * 180} />
+                      <Person i={room.idx} tone={room.tone} delay={ri * 180} />
                     </span>
                     {ri % 3 === 0 && (
                       <span className="of3-walker">
-                        <Person tone="#c9a227" delay={600 + ri * 90} />
+                        <Person i={room.idx + 7} tone="#c9a227" delay={600 + ri * 90} />
                       </span>
                     )}
-                    <span className="of3-plate">{room.staff}</span>
+                    {showNames && <span className="of3-plate">{room.staff}</span>}
                   </button>
                 );
               })}
