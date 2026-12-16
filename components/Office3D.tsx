@@ -486,7 +486,7 @@ export default function Office3D({
           cursor: 'pointer',
         }}
       >
-        {showFps ? `${fps} إطار/ث` : 'FPS'}
+        {showFps ? `${fps} إطار/ث` : 'إطار/ث'}
       </button>
 
       <button
