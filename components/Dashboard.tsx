@@ -19,6 +19,7 @@ import Cosmos3D, { type CosmosSel, type SpendView, EXPENSES_SEL_ID } from './Cos
 import GoalPanel, { GoalStrip, RootBand } from './GoalCard';
 import GoalsPlanet from './Goals';
 import TodayCard from './Today';
+import TopNow from './TopNow';
 import ThemeToggle from './ThemeToggle';
 import type { Pick } from '@/lib/today';
 import type { Goal, GoalView, Priority } from '@/lib/goals';
@@ -1200,17 +1201,15 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
 
   return (
     <>
-      <div
-        style={{
-          textAlign: 'center',
-          padding: '18px 16px 6px',
-          fontSize: 'clamp(20px, 4vw, 30px)',
-          fontWeight: 700,
-          letterSpacing: '0.2px',
+      <TopNow
+        board={board}
+        owner={owner}
+        onOpen={(projectId: string) => {
+          setOpenProjectId(projectId);
+          setCosmosMode(false);
+          setView('projects');
         }}
-      >
-        أهلاً بكم في شركة أحمد ميديا
-      </div>
+      />
       <WelcomeVoice />
       <RootBand goals={rootGoals} />
 
@@ -1224,7 +1223,6 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               <div className="lockup-name">{BOARD_NAME}</div>
               <div className="lockup-line">Instinct Dashboard</div>
               <div className="lockup-line">بتاعت {owner}</div>
-              <div className="lockup-line">By {CREDIT.author}</div>
             </div>
           </div>
           <ThemeToggle />
@@ -1239,10 +1237,6 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             <span>{clockDate}</span>
           </div>
           <div className="hud-stats">
-            <span className="chip"><b className="mono">{stats.open}</b> شغال</span>
-            <span className="chip red"><b className="mono">{stats.blocked}</b> متوقف</span>
-            <span className="chip amber"><b className="mono">{stats.onOwner}</b> مستني {owner}</span>
-            <span className="chip green"><b className="mono">{stats.done}</b> خلص</span>
             {stats.pendingMem > 0 && <span className="chip purple"><b className="mono">{stats.pendingMem}</b> تعديل مستني لوسي</span>}
             {expSummary?.warn && expSummary.warn !== 'ok' && (
               <button
@@ -2190,4 +2184,4 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
       })()}
     </>
   );
-}
+                         }
