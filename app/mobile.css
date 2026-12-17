@@ -1,23 +1,252 @@
 /* ============================================================
-   موبايل (≤760px): شريط الأقسام كروت مضغوطة في شبكة بتدخل في
-   عرض الشاشة — مفيش سكرول أفقي ومفيش أعمدة طويلة فاضية.
+   شريط أعلى اللوحة (كل المقاسات): الاسم، العدادات المحسوبة،
+   «مستني منك النهاردة»، وزرار «اسألني».
+   كل الأرقام جاية من الشغل اللي على اللوحة، مفيش رقم ثابت هنا.
+   ============================================================ */
+.topnow {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(10, 6, 12, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+:root[data-theme='light'] .topnow { background: rgba(250, 246, 252, 0.86); }
+.topnow-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.topnow-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.topnow-name { font-size: 21px; font-weight: 700; color: var(--text); line-height: 1.25; }
+.topnow-sub { font-size: 11px; color: var(--muted-2); }
+.topnow-ask {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #241722;
+  background: rgba(220, 174, 149, 0.92);
+  border: 1px solid rgba(220, 174, 149, 0.9);
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 240ms ease, transform 240ms ease;
+}
+.topnow-ask:hover { background: rgba(230, 188, 164, 1); transform: translateY(-1px); }
+.topnow-ask-glyph { font-size: 12px; line-height: 1; }
+
+.topnow-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.topnow-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(214, 178, 214, 0.04);
+  min-width: 0;
+}
+.topnow-stat b { font-size: 23px; line-height: 1.1; color: var(--text); }
+.topnow-stat span { font-size: 11px; color: var(--muted-2); line-height: 1.4; }
+.topnow-stat.me { border-color: rgba(220, 174, 149, 0.5); background: rgba(220, 174, 149, 0.1); }
+.topnow-stat.me b { color: var(--rose); }
+.topnow-stat.done b { color: #a8c8b6; }
+:root[data-theme='light'] .topnow-stat.done b { color: #4f7a62; }
+
+.topnow-today { display: flex; flex-direction: column; gap: 6px; }
+.topnow-today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.topnow-kicker { font-size: 11px; color: var(--rose); letter-spacing: 0.3px; }
+.topnow-count { font-size: 10.5px; color: var(--muted-2); }
+.topnow-rows { display: flex; flex-direction: column; gap: 6px; }
+.topnow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(214, 178, 214, 0.03);
+}
+.topnow-row-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.topnow-task { font-size: 13px; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }
+.topnow-meta { font-size: 10.5px; color: var(--muted-2); overflow-wrap: anywhere; }
+.topnow-why {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--muted-2);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.topnow-why.me { color: var(--rose); border-color: rgba(220, 174, 149, 0.45); background: rgba(220, 174, 149, 0.08); }
+.topnow-open {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: rgba(220, 174, 149, 0.12);
+  border: 1px solid rgba(220, 174, 149, 0.42);
+  border-radius: 9px;
+  padding: 6px 13px;
+  cursor: pointer;
+}
+.topnow-open:hover { background: rgba(220, 174, 149, 0.2); }
+.topnow-empty { margin: 0; font-size: 12px; color: var(--muted-2); }
+
+/* الورقة اللي بتفتح من «اسألني» */
+.ask-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(6, 4, 8, 0.62);
+}
+.ask-sheet {
+  width: 100%;
+  max-width: 560px;
+  padding: 14px;
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 82vh;
+  overflow-y: auto;
+}
+.ask-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ask-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.ask-close {
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.ask-hint { margin: 0; font-size: 11.5px; color: var(--muted-2); line-height: 1.65; }
+.ask-input {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(10, 6, 12, 0.55);
+  color: var(--text);
+  resize: vertical;
+}
+:root[data-theme='light'] .ask-input { background: #fff; }
+.ask-actions { display: flex; align-items: center; gap: 10px; }
+.ask-send {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 174, 149, 0.5);
+  background: rgba(220, 174, 149, 0.9);
+  color: #241722;
+  cursor: pointer;
+}
+.ask-send:disabled { opacity: 0.45; cursor: default; }
+.ask-sent { font-size: 11.5px; color: var(--muted-2); }
+.ask-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.ask-note { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; }
+.ask-note-text { font-size: 12.5px; color: var(--text); overflow-wrap: anywhere; }
+.ask-note-state { font-size: 10.5px; color: var(--muted-2); }
+
+/* اللوحة تحت الشريط: تاخد باقي الشاشة بالظبط */
+.shell { height: calc(100vh - var(--band-h, 0px)); }
+
+/* ============================================================
+   موبايل (≤760px): الشريط أول حاجة، العدادات ٢×٢، أزرار الأقسام
+   كبيرة واتنين في السطر، والخط مقروء من غير زووم.
    ============================================================ */
 @media (max-width: 760px) {
   html, body { overflow-x: hidden; max-width: 100%; }
   .shell { width: 100%; max-width: 100vw; overflow-x: hidden; }
+
+  /* الشريط */
+  .topnow { padding: 12px 12px 14px; gap: 12px; }
+  .topnow-name { font-size: 20px; }
+  .topnow-sub { font-size: 11.5px; }
+  .topnow-ask { font-size: 14px; padding: 10px 16px; min-height: 44px; }
+  .topnow-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .topnow-stat { padding: 11px 12px; }
+  .topnow-stat b { font-size: 26px; }
+  .topnow-stat span { font-size: 12px; }
+  .topnow-row { flex-wrap: wrap; padding: 10px 11px; gap: 8px; }
+  .topnow-task { font-size: 14px; line-height: 1.5; }
+  .topnow-meta { font-size: 11.5px; }
+  .topnow-why { font-size: 11px; padding: 3px 9px; }
+  .topnow-open { min-height: 42px; padding: 9px 18px; font-size: 13.5px; }
+  .topnow-kicker { font-size: 12px; }
+
+  /* الهيدر: اسم اللوحة والثيم في سطر واحد */
+  .branddock {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px 0;
+  }
+  .brand { gap: 8px; }
+  .brand-mark { width: 18px; height: 36px; }
+  .lockup-name { font-size: 15px; }
+  .lockup-line { font-size: 10.5px; }
+
+  /* شريط الأدوات: الساعة، الحالة، والخروج — سطر بيلف، مش عمود مضغوط */
+  .hud {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .hud-clock { gap: 6px; }
+  .hud-clock span, .hud-clock b { font-size: 11.5px; }
+  .hud-stats { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .hud-stats .chip { font-size: 11.5px; padding: 4px 10px; border-radius: 9px; gap: 6px; }
+  .hud-exit, .hud-start-btn, .hud-tools-btn { min-height: 38px; font-size: 12px; padding: 6px 12px; }
+  .hud-start { flex: 1 1 auto; }
+  .hud-start-why { font-size: 10.5px; }
+  .hud-instruments { flex: 1 1 100%; }
+  .hud-menu { position: static; width: 100%; }
+
+  /* الأقسام: كروت كبيرة، اتنين في السطر */
   .rail {
     position: static;
     inset: auto;
     order: -1;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: start;
-    grid-auto-rows: 34px;
-    gap: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    grid-auto-rows: auto;
+    gap: 8px;
     width: 100%;
     max-width: 100%;
     max-height: none;
-    padding: 5px;
+    padding: 10px 12px 12px;
     overflow: visible;
     background: transparent;
     border: 0;
@@ -28,59 +257,62 @@
   .railcard {
     width: 100%;
     min-width: 0;
-    height: 34px;
-    max-height: 34px;
+    min-height: 56px;
+    height: auto;
+    max-height: none;
     overflow: hidden;
-    padding: 2px 6px;
-    border-radius: 10px;
-    gap: 0;
+    padding: 9px 11px;
+    border-radius: 12px;
+    gap: 3px;
+    justify-content: center;
   }
   .railcard .planet,
-  .railcard .rc-note,
   .railcard canvas { display: none !important; }
-  .railcard .rc-top { gap: 3px; width: 100%; min-width: 0; }
-  .railcard .rc-glyph { font-size: 10px; }
+  .railcard .rc-top { gap: 6px; width: 100%; min-width: 0; }
+  .railcard .rc-glyph { font-size: 14px; }
   .railcard .rc-name {
-    font-size: 9.5px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.4;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
   }
   .railcard .rc-stat,
-  .railcard .rc-note { display: none; }
-  .railcard .rc-num { font-size: 12px; line-height: 1.3; }
+  .railcard .rc-note {
+    display: block;
+    font-size: 10.5px;
+    line-height: 1.45;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .railcard .rc-num { font-size: 15px; line-height: 1.3; }
   .rail-foot { display: none; }
-}
 
-/* كروت الإحصائيات الثلاثة: صف لوحده فوق كروت الأقسام، مضغوط ومقروء */
-@media (max-width: 760px) {
+  /* كروت الحالة التلاتة: صف كامل لكل واحد، مقروء */
   .rail .entry-cards {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: 1fr;
+    gap: 8px;
     margin: 0;
   }
   .rail .entry-card {
-    height: 40px;
-    padding: 2px 6px;
-    border-radius: 10px;
+    min-height: 56px;
+    height: auto;
+    padding: 9px 12px;
+    border-radius: 12px;
     align-items: center;
-    gap: 4px;
-    overflow: hidden;
+    justify-content: space-between;
+    gap: 8px;
+    overflow: visible;
   }
-  .rail .entry-name { font-size: 9.5px; line-height: 1.4; }
-  .rail .entry-sub { display: none; }
-  .rail .entry-num { font-size: 13px; line-height: 1.2; }
-}
+  .rail .entry-name { font-size: 13px; line-height: 1.4; }
+  .rail .entry-sub { font-size: 10.5px; line-height: 1.4; }
+  .rail .entry-num { font-size: 20px; line-height: 1.2; }
 
-/* ============================================================
-   الكوسموس على الموبايل: مساحة محجوزة تحت الرسم لصندوق الشرح،
-   فالرسم ميتقطعش وأسماء المشاريع متتغطاش.
-   ============================================================ */
-@media (max-width: 760px) {
+  /* الكوسموس: مساحة محجوزة تحت الرسم لصندوق الشرح */
   .stage { padding-bottom: 84px; }
   .stage .cosmos3d { height: 100%; }
   .stage .cosmos-hint {
@@ -96,4 +328,11 @@
   }
   .stage .cosmos3d-controls { bottom: 92px; }
   .stage .cosmos3d-fps { bottom: 134px; }
+}
+
+/* الشاشات الصغيرة جدًا: عدادات أضيق شوية بدل ما تتزحم */
+@media (max-width: 380px) {
+  .topnow-stat b { font-size: 23px; }
+  .topnow-stat span { font-size: 11px; }
+  .railcard .rc-name { font-size: 12.5px; }
 }
