@@ -4,13 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * ترحيب صوتي متولّد محليًا (SpeechSynthesis) — مفيش أي ملف صوتي في الريبو
- * ومفيش خدمة خارجية. النص ثابت: «Welcome Ahmed — welcome to Ahmed Media
- * Company».
+ * ومفيش خدمة خارجية. النص ثابت: «Welcome Ahmed — welcome to Ahmed 936».
  *
  * `button` (شاشة الدخول): زرار ظاهر بيكلم بصوت عالي.
  * `auto` (اللوحة): أول لمسة في الصفحة بتشغّل الترحيب مرة واحدة كل تحميل.
  */
-const LINE = 'Welcome Ahmed, welcome to Ahmed Media Company';
+const LINE = 'Welcome Ahmed, welcome to Ahmed 936';
 const GESTURES = ['pointerdown', 'touchstart', 'keydown', 'click'] as const;
 
 function speak(onState: (s: 'idle' | 'playing' | 'blocked') => void, onErr: (m: string) => void) {
