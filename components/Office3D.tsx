@@ -56,7 +56,7 @@ const STAFF_NAMES = [
 const TINTS = ['#63d6a4', '#7aa7ff', '#e6b64c', '#c98fb0', '#8fd0e6', '#c9a227', '#b0b7c9'];
 void TINTS;
 
-const WHISPER_LINE = 'Welcome Ahmed, welcome to Ahmed Media Company';
+const WHISPER_LINE = 'Welcome Ahmed, welcome to Ahmed 936';
 
 // همس المكتب: نفس جملة الترحيب بنفس النطق، بس بصوت واطي جوه المكتب
 const whisper = () => {
