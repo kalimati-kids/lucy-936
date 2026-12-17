@@ -44,5 +44,5 @@ export function boardTitle(owner?: string | null): string {
 
 /** سطر واحد للفوتر: عنوان اللوحة (باسم صاحبها) + الاسم الرسمي للمنتج. */
 export function creditLine(owner?: string | null): string {
-  return `${boardTitle(owner)} · ${PRODUCT_NAME}`;
+  return `${boardTitle(owner)} · ${PRODUCT_NAME} · By ${CREDIT.author}`;
 }
