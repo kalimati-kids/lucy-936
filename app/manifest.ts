@@ -8,8 +8,8 @@ import { BOARD_NAME } from '@/lib/board-config';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: BOARD_NAME,
-    short_name: 'Ahmed Media',
-    description: 'لوحة شغل شركة أحمد ميديا',
+    short_name: BOARD_NAME,
+    description: 'لوحة شغل شخصية',
     start_url: '/',
     scope: '/',
     display: 'standalone',
